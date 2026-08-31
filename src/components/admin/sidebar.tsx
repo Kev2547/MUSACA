@@ -44,8 +44,8 @@ export function AdminSidebar() {
       <div>
         {/* Header Logo */}
         <div className="p-6 border-b border-neutral-800 flex items-center space-x-3">
-          <div className="bg-[#0F4C81] p-2 text-white border border-sky-400/30 rounded-none">
-            <Shield className="w-6 h-6" />
+          <div className="bg-white p-1 border border-sky-400/30 rounded-none shrink-0">
+            <img src="/logo.jpg" alt="Logo MUSACA" className="w-8 h-8 object-contain rounded-none" />
           </div>
           <div>
             <span className="font-extrabold text-lg tracking-wider text-white uppercase block">

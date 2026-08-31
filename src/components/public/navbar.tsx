@@ -51,8 +51,8 @@ export function Navbar() {
         <div className="flex items-center justify-between">
           {/* Logo MUSACA */}
           <Link href="/" className="flex items-center space-x-3 group">
-            <div className="bg-[#0F4C81] p-2 border border-sky-400/30 text-white rounded-none flex items-center justify-center font-black tracking-widest text-lg">
-              <Shield className="w-6 h-6 stroke-[2.5]" />
+            <div className="bg-white p-1 border border-sky-400/40 text-white rounded-none flex items-center justify-center shrink-0">
+              <img src="/logo.jpg" alt="Logo MUSACA" className="w-9 h-9 object-contain rounded-none" />
             </div>
             <div className="flex flex-col">
               <span className="font-extrabold text-xl tracking-wider text-white uppercase font-sans">

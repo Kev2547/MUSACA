@@ -37,8 +37,8 @@ export default function AdminLoginPage() {
       <div className="relative z-10 w-full max-w-md bg-neutral-900 border-2 border-neutral-800 p-8 shadow-2xl space-y-8 rounded-none">
         {/* Header */}
         <div className="text-center space-y-3">
-          <div className="w-16 h-16 bg-[#0F4C81] border border-sky-400/30 flex items-center justify-center mx-auto rounded-none text-white shadow-lg">
-            <Shield className="w-8 h-8" />
+          <div className="w-20 h-20 bg-white border-2 border-[#0F4C81] flex items-center justify-center mx-auto rounded-none p-2 shadow-lg">
+            <img src="/logo.jpg" alt="Logo MUSACA" className="w-full h-full object-contain rounded-none" />
           </div>
           <div>
             <h1 className="text-2xl font-black uppercase tracking-wider text-white">

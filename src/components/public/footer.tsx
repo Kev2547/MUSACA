@@ -9,8 +9,8 @@ export function Footer() {
       <div className="border-b border-neutral-800 py-8 bg-neutral-900/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center space-x-4">
-            <div className="bg-[#0F4C81] p-3 text-white border border-sky-400/20 rounded-none shrink-0">
-              <Shield className="w-8 h-8" />
+            <div className="bg-white p-1.5 border border-sky-400/30 rounded-none shrink-0">
+              <img src="/logo.jpg" alt="Logo MUSACA" className="w-10 h-10 object-contain rounded-none" />
             </div>
             <div>
               <h3 className="text-lg font-black uppercase tracking-wider text-white">
