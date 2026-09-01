@@ -4,6 +4,7 @@ import {
   HeartPulse,
   Droplets,
   Users,
+  User,
   CheckCircle2,
   AlertTriangle,
   Award,
@@ -215,11 +216,17 @@ export default function AProposPage() {
               >
                 <div className="space-y-4">
                   <div className="relative w-36 h-36 mx-auto">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-36 h-36 object-cover object-center border-4 border-[#168238] shadow-md"
-                    />
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="w-36 h-36 rounded-full object-cover object-center border-4 border-[#168238] shadow-md"
+                      />
+                    ) : (
+                      <div className="w-36 h-36 rounded-full bg-[#102017] text-[#f2d64b] border-4 border-[#168238] shadow-md flex items-center justify-center">
+                        <User className="w-16 h-16 text-[#f2d64b]" />
+                      </div>
+                    )}
                   </div>
 
                   <div>

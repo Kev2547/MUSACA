@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { UserCheck, Plus, Edit2, Trash2, Image as ImageIcon, Check } from "lucide-react";
+import { UserCheck, Plus, Edit2, Trash2, Image as ImageIcon, Check, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -106,11 +106,17 @@ export default function AdminDirigeantsPage() {
             <div className="space-y-4">
               {/* Circular Avatar */}
               <div className="relative w-36 h-36 mx-auto">
-                <img
-                  src={leader.image}
-                  alt={leader.name}
-                  className="w-36 h-36 rounded-full object-cover object-center border-4 border-[#0F4C81] shadow-md"
-                />
+                {leader.image ? (
+                  <img
+                    src={leader.image}
+                    alt={leader.name}
+                    className="w-36 h-36 rounded-full object-cover object-center border-4 border-[#0F4C81] shadow-md"
+                  />
+                ) : (
+                  <div className="w-36 h-36 rounded-full bg-neutral-900 text-sky-400 border-4 border-[#0F4C81] shadow-md flex items-center justify-center">
+                    <User className="w-16 h-16 text-sky-400" />
+                  </div>
+                )}
                 <div className="absolute bottom-0 right-0 bg-[#0F4C81] text-white p-1.5 rounded-full border-2 border-white">
                   <UserCheck className="w-4 h-4" />
                 </div>
