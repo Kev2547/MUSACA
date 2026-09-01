@@ -69,6 +69,18 @@ export function Footer() {
           </p>
         </div>
       </div>
+
+      {/* Giant Gucci-Style Luxury Brand Typography Signature */}
+      <div className="w-full bg-[#08120c] py-10 sm:py-16 border-t border-white/10 text-center overflow-hidden select-none">
+        <div className="max-w-[100vw] overflow-hidden px-2">
+          <h2
+            className="text-[12vw] sm:text-[13.5vw] text-white/90 leading-none uppercase font-normal tracking-[0.25em] pl-[0.25em] whitespace-nowrap"
+            style={{ fontFamily: "'Cinzel', 'Playfair Display', Georgia, serif" }}
+          >
+            MUSACA
+          </h2>
+        </div>
+      </div>
     </footer>
   );
 }
