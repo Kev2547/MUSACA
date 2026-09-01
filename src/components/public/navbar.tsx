@@ -74,12 +74,12 @@ export function Navbar() {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "px-3 py-2 text-xs font-semibold transition-colors border-b-2",
+                    "px-3 py-2 text-xs font-bold transition-all rounded-none",
                     isActive
-                      ? "border-[#f2d64b] text-[#168238] bg-[#edf8e7]"
+                      ? "bg-[#168238] text-white font-extrabold shadow-xs"
                       : isScrolled || !isHome
-                      ? "border-transparent text-[#44503f] hover:text-[#168238] hover:border-[#b7dfae] hover:bg-[#edf8e7]"
-                      : "border-transparent text-white/85 hover:text-white hover:border-[#f2d64b] hover:bg-white/10"
+                      ? "text-[#44503f] hover:bg-[#edf8e7] hover:text-[#168238]"
+                      : "text-white/90 hover:bg-white/20 hover:text-white"
                   )}
                 >
                   {link.name}
@@ -128,10 +128,10 @@ export function Navbar() {
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
-                    "block px-4 py-3 text-xs uppercase tracking-widest font-bold border-l-4 transition-colors",
+                  "block px-4 py-3 text-xs uppercase tracking-widest font-bold transition-all rounded-none",
                   isActive
-                    ? "border-[#f2d64b] text-[#168238] bg-[#edf8e7]"
-                    : "border-transparent text-[#44503f] hover:bg-[#edf8e7] hover:text-[#168238] hover:border-[#b7dfae]"
+                    ? "bg-[#168238] text-white font-extrabold"
+                    : "text-[#44503f] hover:bg-[#edf8e7] hover:text-[#168238]"
                 )}
               >
                 {link.name}
