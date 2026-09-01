@@ -37,7 +37,7 @@ const MOCK_GALLERY: GalleryItem[] = [
   {
     id: "g4",
     title: "Points d'eau et citernes d'assainissement",
-    url: "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?q=80&w=1200&auto=format&fit=crop",
+    url: "/wash2.jpg",
     album: "Eau, Hygiène & WASH",
     date: "Juin 2026",
   },

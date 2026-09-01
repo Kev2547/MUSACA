@@ -100,7 +100,7 @@ export const MOCK_PROJECTS: Project[] = [
     slug: "programme-wash-sante-publique",
     summary: "Lutte contre les maladies d'origine hydrique, sensibilisation IST/VIH et kits d'hygiène.",
     content: "Actions de prévention sanitaire, éducation à l'eau potable et assainissement dans les communautés de Bunia et de Beni.",
-    cover_image: "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?q=80&w=1200&auto=format&fit=crop",
+    cover_image: "/wash.jpg",
     domain: "Eau, Hygiène & WASH",
     location: "Province de l'Ituri",
     period: "En cours",
@@ -199,7 +199,7 @@ export const MOCK_DIRIGEANTS: Dirigeant[] = [
     role: "Président du Conseil d'Administration (PCA)",
     highlight: "Présidence PCA",
     description: "Supervision institutionnelle, orientations stratégiques et gouvernance générale de la Mutuelle.",
-    image: "/image2.jpg",
+    image: "/peke.jpg",
     order_index: 2,
   },
   {
