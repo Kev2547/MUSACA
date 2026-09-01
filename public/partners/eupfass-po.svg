@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" role="img" aria-labelledby="title">
+  <title id="title">Logo EUPFASS PO</title>
+  <rect width="240" height="120" fill="#ffffff"/>
+  <rect x="16" y="16" width="208" height="88" rx="3" fill="#edf8e7" stroke="#dfe9dc"/>
+  <path d="M48 76V44h34v32Z" fill="#168238"/>
+  <path d="M58 60h14M65 53v14" stroke="#f2d64b" stroke-width="5" stroke-linecap="round"/>
+  <text x="102" y="57" font-family="Poppins, Arial, sans-serif" font-size="18" font-weight="800" fill="#172015">EUPFASS</text>
+  <text x="102" y="77" font-family="Poppins, Arial, sans-serif" font-size="16" font-weight="800" fill="#168238">PO</text>
+</svg>

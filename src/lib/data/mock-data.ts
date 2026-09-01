@@ -131,6 +131,7 @@ export const MOCK_PARTNERS: Partner[] = [
     id: "part-1",
     name: "Pain pour le Monde",
     description: "Partenaire financier et institutionnel (Appui 2025).",
+    logo_url: "/partners/pain-pour-le-monde.svg",
     status: "active",
     display_order: 1,
     created_at: "2025-01-01T00:00:00Z"
@@ -139,6 +140,7 @@ export const MOCK_PARTNERS: Partner[] = [
     id: "part-2",
     name: "Fonds Humanitaires & UNICEF",
     description: "Réponse d'urgence humanitaire et résilience (2022-2025).",
+    logo_url: "/partners/fonds-humanitaires-unicef.svg",
     status: "active",
     display_order: 2,
     created_at: "2022-01-01T00:00:00Z"
@@ -147,6 +149,7 @@ export const MOCK_PARTNERS: Partner[] = [
     id: "part-3",
     name: "USAID / SLR",
     description: "Appui continu et santé locale (2019+).",
+    logo_url: "/partners/usaid-slr.svg",
     status: "active",
     display_order: 3,
     created_at: "2019-01-01T00:00:00Z"
@@ -155,6 +158,7 @@ export const MOCK_PARTNERS: Partner[] = [
     id: "part-4",
     name: "DIFAEM",
     description: "Institut Médical Allemand (Partenariat 2014).",
+    logo_url: "/partners/difaem.svg",
     status: "active",
     display_order: 4,
     created_at: "2014-01-01T00:00:00Z"
@@ -163,6 +167,7 @@ export const MOCK_PARTNERS: Partner[] = [
     id: "part-5",
     name: "EUPFASS PO",
     description: "Partenariat stratégique de santé (2011-2023).",
+    logo_url: "/partners/eupfass-po.svg",
     status: "active",
     display_order: 5,
     created_at: "2011-01-01T00:00:00Z"
@@ -171,6 +176,7 @@ export const MOCK_PARTNERS: Partner[] = [
     id: "part-6",
     name: "TEAR HOLLAND",
     description: "Premiers appuis institutionnels (2010).",
+    logo_url: "/partners/tear-holland.svg",
     status: "active",
     display_order: 6,
     created_at: "2010-01-01T00:00:00Z"

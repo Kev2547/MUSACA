@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" role="img" aria-labelledby="title">
+  <title id="title">Logo Fonds Humanitaires et UNICEF</title>
+  <rect width="240" height="120" fill="#ffffff"/>
+  <rect x="16" y="16" width="208" height="88" rx="3" fill="#fff8c9" stroke="#f0dda1"/>
+  <circle cx="62" cy="60" r="23" fill="#f2d64b"/>
+  <path d="M50 60h24M62 48v24" stroke="#172015" stroke-width="6" stroke-linecap="round"/>
+  <text x="100" y="54" font-family="Poppins, Arial, sans-serif" font-size="15" font-weight="800" fill="#172015">FONDS</text>
+  <text x="100" y="74" font-family="Poppins, Arial, sans-serif" font-size="15" font-weight="800" fill="#168238">UNICEF</text>
+</svg>

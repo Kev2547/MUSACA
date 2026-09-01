@@ -10,21 +10,21 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", isLoading, children, disabled, ...props }, ref) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none rounded-none border border-transparent cursor-pointer tracking-wide uppercase text-xs";
+      "inline-flex items-center justify-center font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-[#168238] focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none rounded-[3px] border border-transparent cursor-pointer tracking-wide text-xs";
 
     const variants = {
-      primary: "bg-[#0F4C81] text-white hover:bg-[#0A365C] border-[#0F4C81] active:bg-[#082A48]",
-      secondary: "bg-neutral-900 text-white hover:bg-black border-neutral-900",
-      accent: "bg-[#0284C7] text-white hover:bg-[#0369A1] border-[#0284C7]",
-      outline: "bg-transparent text-[#0F4C81] border-[#0F4C81] hover:bg-[#0F4C81] hover:text-white",
-      ghost: "bg-transparent text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 border-transparent",
+      primary: "bg-[#168238] text-white hover:bg-[#0f6429] border-[#168238] active:bg-[#0a4d1f] shadow-sm shadow-green-900/10",
+      secondary: "bg-[#172015] text-white hover:bg-[#0f1710] border-[#172015]",
+      accent: "bg-[#f2d64b] text-[#172015] hover:bg-[#e8ca32] border-[#f2d64b]",
+      outline: "bg-transparent text-[#168238] border-[#168238] hover:bg-[#168238] hover:text-white",
+      ghost: "bg-transparent text-[#44503f] hover:bg-[#edf8e7] hover:text-[#172015] border-transparent",
       danger: "bg-red-600 text-white hover:bg-red-700 border-red-600",
     };
 
     const sizes = {
-      sm: "px-3 py-1.5 text-xs tracking-wider",
-      md: "px-5 py-2.5 text-xs tracking-widest font-semibold",
-      lg: "px-7 py-3.5 text-sm tracking-widest font-bold",
+      sm: "px-3 py-1.5 text-xs",
+      md: "px-5 py-2.5 text-xs",
+      lg: "px-7 py-3.5 text-sm",
     };
 
     return (

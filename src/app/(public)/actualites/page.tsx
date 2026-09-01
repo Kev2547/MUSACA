@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Search, Calendar, User, Eye, ArrowRight, Filter, Newspaper } from "lucide-react";
+import { Search, Calendar, Eye, ArrowRight, Filter } from "lucide-react";
 import { MOCK_POSTS, MOCK_CATEGORIES } from "@/lib/data/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -29,17 +29,16 @@ export default function ActualitesPage() {
   const listPosts = filteredPosts.slice(1);
 
   return (
-    <div className="bg-white text-neutral-900 min-h-screen pb-20 rounded-none">
-      {/* Header Banner */}
-      <div className="bg-neutral-950 text-white pt-36 sm:pt-44 pb-28 sm:pb-36 min-h-[52vh] flex items-center border-b-4 border-[#0F4C81] relative overflow-hidden rounded-none">
+    <div className="bg-[#fbfdf9] text-[#172015] min-h-screen pb-20">
+      <div className="bg-[#102017] text-white pt-36 sm:pt-44 pb-28 sm:pb-36 min-h-[52vh] flex items-center border-b border-[#dfe9dc] relative overflow-hidden">
         <div className="absolute inset-0 z-0 opacity-80">
-          <img src="/image2.jpg" alt="Actualités MUSACA" className="w-full h-full object-cover rounded-none" />
-          <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/80 via-neutral-950/50 to-transparent" />
+          <img src="/image2.jpg" alt="Actualités MUSACA" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#102017]/88 via-[#102017]/58 to-transparent" />
         </div>
         <div className="absolute inset-0 bg-grid-pattern-dark opacity-15 pointer-events-none" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
           <div className="max-w-3xl space-y-4">
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white drop-shadow-md">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white drop-shadow-md">
               Fil d&apos;actualités MUSACA
             </h1>
             <p className="text-base sm:text-lg text-neutral-200 font-medium leading-relaxed drop-shadow-sm">
@@ -49,17 +48,16 @@ export default function ActualitesPage() {
         </div>
       </div>
 
-      {/* Filter & Search Toolbar */}
-      <div className="sticky top-[73px] z-30 bg-neutral-100 border-b border-neutral-300 shadow-xs py-4">
+      <div className="sticky top-[73px] z-30 bg-white/95 backdrop-blur border-b border-[#dfe9dc] shadow-xs py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
           {/* Category Tabs */}
           <div className="flex items-center space-x-2 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
             <button
               onClick={() => setSelectedCategory("all")}
-              className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-none whitespace-nowrap border transition-colors ${
+              className={`px-4 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap border transition-colors ${
                 selectedCategory === "all"
-                  ? "bg-[#0F4C81] text-white border-[#0F4C81]"
-                  : "bg-white text-neutral-700 border-neutral-300 hover:border-neutral-500"
+                  ? "bg-[#168238] text-white border-[#168238]"
+                  : "bg-white text-[#44503f] border-[#dfe9dc] hover:border-[#168238]"
               }`}
             >
               Toutes les catégories
@@ -68,10 +66,10 @@ export default function ActualitesPage() {
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-none whitespace-nowrap border transition-colors ${
+                className={`px-4 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap border transition-colors ${
                   selectedCategory === cat.id
-                    ? "bg-[#0F4C81] text-white border-[#0F4C81]"
-                    : "bg-white text-neutral-700 border-neutral-300 hover:border-neutral-500"
+                    ? "bg-[#168238] text-white border-[#168238]"
+                    : "bg-white text-[#44503f] border-[#dfe9dc] hover:border-[#168238]"
                 }`}
               >
                 {cat.name}
@@ -92,12 +90,12 @@ export default function ActualitesPage() {
               />
             </div>
 
-            <div className="flex items-center space-x-1 border border-neutral-300 bg-white p-1 rounded-none">
-              <Filter className="w-4 h-4 text-neutral-500 ml-2" />
+            <div className="flex items-center space-x-1 border border-[#dfe9dc] bg-white p-1">
+              <Filter className="w-4 h-4 text-[#566153] ml-2" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as "recent" | "popular")}
-                className="bg-transparent text-xs font-bold uppercase tracking-wider text-neutral-800 p-1.5 focus:outline-none cursor-pointer rounded-none"
+                className="bg-transparent text-xs font-bold uppercase tracking-wider text-[#172015] p-1.5 focus:outline-none cursor-pointer"
               >
                 <option value="recent">Plus récents</option>
                 <option value="popular">Plus vus</option>
@@ -110,7 +108,7 @@ export default function ActualitesPage() {
       {/* Main Content Area */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {filteredPosts.length === 0 ? (
-          <div className="text-center py-20 bg-neutral-50 border border-neutral-200 p-8 rounded-none">
+          <div className="text-center py-20 bg-white border border-[#dfe9dc] p-8 minimal-card">
             <p className="text-base font-bold uppercase tracking-wider text-neutral-600">
               Aucun article ne correspond à votre recherche.
             </p>
@@ -119,7 +117,7 @@ export default function ActualitesPage() {
                 setSearchQuery("");
                 setSelectedCategory("all");
               }}
-              className="mt-4 text-xs font-bold uppercase tracking-widest text-[#0F4C81] underline"
+              className="mt-4 text-xs font-bold uppercase tracking-widest text-[#168238] underline"
             >
               Réinitialiser les filtres
             </button>
@@ -128,7 +126,7 @@ export default function ActualitesPage() {
           <div className="space-y-12">
             {/* Highlight Featured Article */}
             {featuredPost && (
-              <div className="border-2 border-neutral-900 bg-white rounded-none overflow-hidden hover:border-[#0F4C81] transition-all grid grid-cols-1 lg:grid-cols-12 group">
+              <div className="border border-[#dfe9dc] bg-white overflow-hidden hover:border-[#168238] transition-all grid grid-cols-1 lg:grid-cols-12 group minimal-card">
                 <div className="lg:col-span-7 h-72 sm:h-96 relative bg-neutral-100 overflow-hidden">
                   <img
                     src={
@@ -136,7 +134,7 @@ export default function ActualitesPage() {
                       "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=1200&auto=format&fit=crop"
                     }
                     alt={featuredPost.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 rounded-none"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute top-4 left-4">
                     <Badge variant="primary">Mis en avant</Badge>
@@ -151,11 +149,11 @@ export default function ActualitesPage() {
                       <span>{formatDate(featuredPost.published_at || featuredPost.created_at)}</span>
                     </div>
 
-                    <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-neutral-900 group-hover:text-[#0F4C81] transition-colors leading-snug">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#172015] group-hover:text-[#168238] transition-colors leading-snug">
                       <Link href={`/actualites/${featuredPost.slug}`}>{featuredPost.title}</Link>
                     </h2>
 
-                    <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed font-normal">
+                    <p className="text-sm text-[#566153] leading-relaxed font-normal">
                       {featuredPost.summary}
                     </p>
                   </div>
@@ -163,7 +161,7 @@ export default function ActualitesPage() {
                   <div className="pt-6 border-t border-neutral-200 flex items-center justify-between">
                     <Link
                       href={`/actualites/${featuredPost.slug}`}
-                      className="inline-flex items-center space-x-2 bg-[#0F4C81] text-white hover:bg-[#0A365C] px-5 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors rounded-none"
+                      className="inline-flex items-center space-x-2 bg-[#168238] text-white hover:bg-[#0f6429] px-5 py-2.5 text-xs font-bold transition-colors"
                     >
                       <span>Lire l&apos;article</span>
                       <ArrowRight className="w-4 h-4" />
@@ -183,7 +181,7 @@ export default function ActualitesPage() {
               {listPosts.map((post) => (
                 <article
                   key={post.id}
-                  className="border border-neutral-200 bg-white rounded-none overflow-hidden hover:border-[#0F4C81] hover:shadow-lg transition-all flex flex-col justify-between group"
+                  className="border border-[#dfe9dc] bg-white overflow-hidden hover:border-[#168238] transition-all flex flex-col justify-between group minimal-card"
                 >
                   <div className="relative h-52 w-full bg-neutral-100 overflow-hidden">
                     <img
@@ -192,7 +190,7 @@ export default function ActualitesPage() {
                         "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?q=80&w=800&auto=format&fit=crop"
                       }
                       alt={post.title}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 rounded-none"
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                     <div className="absolute top-3 left-3">
                       <Badge variant="secondary">{post.category?.name || "Actualités"}</Badge>
@@ -208,11 +206,11 @@ export default function ActualitesPage() {
                         </span>
                       </div>
 
-                      <h3 className="text-lg font-bold uppercase tracking-tight text-neutral-900 group-hover:text-[#0F4C81] transition-colors leading-snug line-clamp-2">
+                      <h3 className="text-lg font-bold tracking-tight text-[#172015] group-hover:text-[#168238] transition-colors leading-snug line-clamp-2">
                         <Link href={`/actualites/${post.slug}`}>{post.title}</Link>
                       </h3>
 
-                      <p className="text-xs text-neutral-600 leading-relaxed line-clamp-3">
+                      <p className="text-xs text-[#566153] leading-relaxed line-clamp-3">
                         {post.summary}
                       </p>
                     </div>
@@ -220,7 +218,7 @@ export default function ActualitesPage() {
                     <div className="pt-4 border-t border-neutral-100 flex items-center justify-between">
                       <Link
                         href={`/actualites/${post.slug}`}
-                        className="inline-flex items-center space-x-1 text-xs font-bold uppercase tracking-wider text-[#0F4C81] hover:text-[#0A365C]"
+                        className="inline-flex items-center space-x-1 text-xs font-bold text-[#168238] hover:text-[#0f6429]"
                       >
                         <span>Lire la suite</span>
                         <ArrowRight className="w-3.5 h-3.5" />

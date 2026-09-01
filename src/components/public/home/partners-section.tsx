@@ -1,4 +1,7 @@
-import React from "react";
+"use client";
+
+import React, { useMemo } from "react";
+import Image from "next/image";
 import { Handshake } from "lucide-react";
 import { Partner } from "@/types/database";
 
@@ -7,51 +10,76 @@ interface PartnersSectionProps {
 }
 
 export function PartnersSection({ partners }: PartnersSectionProps) {
+  const orderedPartners = useMemo(
+    () => [...partners].sort((a, b) => (a.display_order || 0) - (b.display_order || 0)),
+    [partners]
+  );
+
+  if (orderedPartners.length === 0) {
+    return null;
+  }
+
+  // Duplicate items to ensure infinite seamless horizontal scrolling loop
+  const marqueePartners = [...orderedPartners, ...orderedPartners];
+
   return (
-    <section className="py-16 bg-neutral-100 text-neutral-900 border-b border-neutral-200 rounded-none">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-10 pb-4 border-b border-neutral-300">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-[#0F4C81] text-white rounded-none">
-              <Handshake className="w-5 h-5" />
+    <section className="py-12 lg:py-16 bg-[#f1f6ee] text-[#172015] border-b border-[#dfe9dc] overflow-hidden relative">
+      <div className="absolute inset-0 bg-grid-pattern opacity-30 pointer-events-none" />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 mb-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="max-w-xl space-y-2">
+            <div className="inline-flex items-center gap-2 section-kicker">
+              <Handshake className="w-3.5 h-3.5" />
+              Synergies
             </div>
-            <div>
-              <h3 className="text-xl font-black uppercase tracking-tight text-neutral-900">
-                Nos Partenaires & Synergies
-              </h3>
-              <p className="text-xs text-neutral-500 font-medium">
-                Collaborations institutionnelles et techniques pour le développement communautaire.
-              </p>
-            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#172015]">
+              Nos partenaires
+            </h2>
+            <p className="text-xs sm:text-sm text-[#566153] leading-relaxed">
+              Un réseau d&apos;appuis institutionnels, techniques et humanitaires engagé aux côtés de la MUSACA.
+            </p>
           </div>
         </div>
+      </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {partners.map((partner) => (
-            <div
-              key={partner.id}
-              className="p-6 bg-white border border-neutral-300 rounded-none flex flex-col items-center justify-center text-center space-y-2 hover:border-[#0F4C81] transition-colors"
+      {/* Horizontal Continuous Auto-Scrolling Marquee with Edge Fade Masks */}
+      <div className="relative w-full overflow-hidden mask-marquee py-2">
+        <div className="animate-marquee flex items-stretch gap-4 pl-4">
+          {marqueePartners.map((partner, index) => (
+            <article
+              key={`${partner.id}-${index}`}
+              className="w-52 sm:w-60 shrink-0 bg-white border border-[#dfe9dc] p-4 flex flex-col justify-between hover:border-[#168238] hover:shadow-md transition-all duration-300 minimal-card group"
             >
-              {partner.logo_url ? (
-                <img
-                  src={partner.logo_url}
-                  alt={partner.name}
-                  className="h-12 object-contain filter grayscale hover:grayscale-0 transition-all rounded-none"
-                />
-              ) : (
-                <div className="w-12 h-12 bg-neutral-100 border border-neutral-300 flex items-center justify-center font-bold text-neutral-700 rounded-none text-xs">
-                  {partner.name.slice(0, 3).toUpperCase()}
-                </div>
-              )}
-              <span className="text-xs font-bold uppercase tracking-wider text-neutral-900 pt-2">
-                {partner.name}
-              </span>
-              {partner.description && (
-                <span className="text-[10px] text-neutral-500 line-clamp-2">
-                  {partner.description}
-                </span>
-              )}
-            </div>
+              {/* Partner Logo Box (Compact) */}
+              <div className="h-16 flex items-center justify-center p-2 bg-[#fbfdf9] border border-[#edf3ea] group-hover:bg-[#edf8e7]/40 transition-colors">
+                {partner.logo_url ? (
+                  <Image
+                    src={partner.logo_url}
+                    alt={`Logo ${partner.name}`}
+                    width={140}
+                    height={50}
+                    className="max-h-10 max-w-[130px] w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="w-10 h-10 bg-[#edf8e7] border border-[#cfe8c9] flex items-center justify-center font-bold text-[#168238] text-xs">
+                    {partner.name.slice(0, 3).toUpperCase()}
+                  </div>
+                )}
+              </div>
+
+              {/* Partner Info (Compact) */}
+              <div className="pt-3 mt-2.5 border-t border-[#edf3ea] space-y-1">
+                <h3 className="text-xs font-bold text-[#172015] group-hover:text-[#168238] transition-colors truncate">
+                  {partner.name}
+                </h3>
+                {partner.description && (
+                  <p className="text-[11px] text-[#566153] leading-snug line-clamp-2">
+                    {partner.description}
+                  </p>
+                )}
+              </div>
+            </article>
           ))}
         </div>
       </div>

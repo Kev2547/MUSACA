@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Image as ImageIcon, Maximize2, X } from "lucide-react";
+import { Maximize2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface GalleryItem {
@@ -68,17 +68,16 @@ export default function GaleriePage() {
   );
 
   return (
-    <div className="bg-white text-neutral-900 min-h-screen pb-20 rounded-none">
-      {/* Header */}
-      <div className="bg-neutral-950 text-white pt-36 sm:pt-44 pb-28 sm:pb-36 min-h-[52vh] flex items-center border-b-4 border-[#0F4C81] relative overflow-hidden rounded-none">
+    <div className="bg-[#fbfdf9] text-[#172015] min-h-screen pb-20">
+      <div className="bg-[#102017] text-white pt-36 sm:pt-44 pb-28 sm:pb-36 min-h-[52vh] flex items-center border-b border-[#dfe9dc] relative overflow-hidden">
         <div className="absolute inset-0 z-0 opacity-80">
-          <img src="/image6.jpg" alt="Galerie MUSACA" className="w-full h-full object-cover rounded-none" />
-          <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/80 via-neutral-950/50 to-transparent" />
+          <img src="/image6.jpg" alt="Galerie MUSACA" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#102017]/88 via-[#102017]/58 to-transparent" />
         </div>
         <div className="absolute inset-0 bg-grid-pattern-dark opacity-15 pointer-events-none" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
           <div className="max-w-3xl space-y-4">
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white drop-shadow-md">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white drop-shadow-md">
               Galerie Photos MUSACA
             </h1>
             <p className="text-base sm:text-lg text-neutral-200 font-medium leading-relaxed drop-shadow-sm">
@@ -89,16 +88,16 @@ export default function GaleriePage() {
       </div>
 
       {/* Album Filter Tabs */}
-      <div className="bg-neutral-100 border-b border-neutral-300 py-4">
+      <div className="bg-white border-b border-[#dfe9dc] py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center space-x-2 overflow-x-auto">
           {albums.map((album) => (
             <button
               key={album}
               onClick={() => setSelectedAlbum(album)}
-              className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-none border transition-colors whitespace-nowrap ${
+              className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border transition-colors whitespace-nowrap ${
                 selectedAlbum === album
-                  ? "bg-[#0F4C81] text-white border-[#0F4C81]"
-                  : "bg-white text-neutral-700 border-neutral-300 hover:border-neutral-500"
+                  ? "bg-[#168238] text-white border-[#168238]"
+                  : "bg-white text-[#44503f] border-[#dfe9dc] hover:border-[#168238]"
               }`}
             >
               {album === "all" ? "Tous les albums" : album}
@@ -114,25 +113,25 @@ export default function GaleriePage() {
             <div
               key={item.id}
               onClick={() => setActiveImage(item)}
-              className="group relative h-72 border border-neutral-300 bg-neutral-900 overflow-hidden cursor-pointer rounded-none hover:border-[#0F4C81] transition-all"
+              className="group relative h-72 border border-[#dfe9dc] bg-[#102017] overflow-hidden cursor-pointer hover:border-[#168238] transition-all minimal-card"
             >
               <img
                 src={item.url}
                 alt={item.title}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 rounded-none opacity-90 group-hover:opacity-100"
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 opacity-90 group-hover:opacity-100"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-90 group-hover:opacity-100 transition-opacity p-5 flex flex-col justify-between">
                 <div className="flex justify-between items-start">
                   <Badge variant="accent">{item.album}</Badge>
-                  <div className="p-2 bg-black/60 text-white rounded-none border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="p-2 bg-[#102017]/70 text-white border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Maximize2 className="w-4 h-4" />
                   </div>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-sky-300 tracking-wider block mb-1">
+                  <span className="text-[10px] uppercase font-bold text-[#f2d64b] tracking-wider block mb-1">
                     {item.date}
                   </span>
-                  <h3 className="text-sm font-bold uppercase tracking-tight text-white line-clamp-2">
+                  <h3 className="text-sm font-bold tracking-tight text-white line-clamp-2">
                     {item.title}
                   </h3>
                 </div>
@@ -144,22 +143,22 @@ export default function GaleriePage() {
 
       {/* Lightbox Overlay Modal */}
       {activeImage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md rounded-none">
-          <div className="relative max-w-4xl w-full bg-neutral-950 border border-neutral-800 p-6 space-y-4 rounded-none text-white">
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#102017]/92 backdrop-blur-md">
+          <div className="relative max-w-4xl w-full bg-[#102017] border border-white/12 p-6 space-y-4 text-white">
+            <div className="flex items-center justify-between border-b border-white/12 pb-3">
               <Badge variant="primary">{activeImage.album}</Badge>
               <button
                 onClick={() => setActiveImage(null)}
-                className="p-1 text-neutral-400 hover:text-white rounded-none"
+                className="p-1 text-white/62 hover:text-white"
               >
                 <X className="w-6 h-6" />
               </button>
             </div>
-            <div className="max-h-[70vh] overflow-hidden flex items-center justify-center bg-black border border-neutral-900 rounded-none">
+            <div className="max-h-[70vh] overflow-hidden flex items-center justify-center bg-black border border-white/10">
               <img
                 src={activeImage.url}
                 alt={activeImage.title}
-                className="max-h-[70vh] w-auto object-contain rounded-none"
+                className="max-h-[70vh] w-auto object-contain"
               />
             </div>
             <div className="flex items-center justify-between pt-2 text-xs text-neutral-400">

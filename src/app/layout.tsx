@@ -22,8 +22,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className="rounded-none">
-      <body className="bg-white text-neutral-900 antialiased rounded-none">
+    <html lang="fr">
+      <body className="bg-[#fbfdf9] text-[#172015] antialiased">
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

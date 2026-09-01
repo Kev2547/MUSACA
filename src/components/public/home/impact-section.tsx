@@ -1,76 +1,122 @@
 import React from "react";
-import { Activity, ShieldCheck, Droplet, Users } from "lucide-react";
+import { Activity, ShieldCheck, MapPin, Users, CheckCircle2 } from "lucide-react";
 
 export function ImpactSection() {
   const impacts = [
     {
       icon: Activity,
-      label: "Années d'Engagement",
-      value: "17+ Ans (Depuis 2008)",
-      description: "Créée le 2 avril 2008 avec le Centre Médical Évangélique de Nyankunde",
+      label: "Pérennité & Expérience",
+      badge: "Depuis le 02/04/2008",
+      value: "17+ Ans",
+      description: "D'action ininterrompue au service de l'accessibilité financière aux soins de santé.",
+      badgeBg: "bg-[#edf8e7]",
+      badgeText: "text-[#168238]",
     },
     {
       icon: Users,
       label: "Gouvernance Inclusive",
-      value: "53% Représentation Féminine",
-      description: "8 femmes sur 15 membres au niveau du Comité Exécutif opérationnel",
+      badge: "Parité au directoire",
+      value: "53%",
+      description: "De représentation féminine au sein du Comité Exécutif (8 femmes sur 15 membres).",
+      badgeBg: "bg-[#fef3c7]",
+      badgeText: "text-[#b45309]",
     },
     {
-      icon: Droplet,
-      label: "Territoire d'Action",
-      value: "Ituri & Nord-Kivu",
-      description: "Antennes actives à Bunia et Beni avec coordination FEMUSI",
+      icon: MapPin,
+      label: "Couverture Régionale",
+      badge: "Ituri & Nord-Kivu",
+      value: "2 Provinces",
+      description: "Déploiement stratégique avec antennes opérationnelles à Bunia et Beni.",
+      badgeBg: "bg-[#e0f2fe]",
+      badgeText: "text-[#0369a1]",
     },
     {
       icon: ShieldCheck,
-      label: "Couverture Santé",
-      value: "Assurance Maladie",
-      description: "Remboursement effectif des soins et caisse d'assistance mutuelle",
+      label: "Modèle Mutualiste",
+      badge: "Solidarité garantie",
+      value: "100%",
+      description: "Remboursement effectif des soins auprès des formations sanitaires conventionnées.",
+      badgeBg: "bg-[#edf8e7]",
+      badgeText: "text-[#168238]",
     },
   ];
 
+  const highlights = [
+    "Prise en charge immédiate via le tiers-payant conventionné",
+    "Coordination provinciale au sein de la FEMUSI",
+    "Appui institutionnel de bailleurs humanitaires et techniques",
+  ];
+
   return (
-    <section className="py-20 bg-neutral-950 text-white rounded-none border-b-4 border-[#0F4C81] relative overflow-hidden">
-      <div className="absolute inset-0 bg-grid-pattern-dark opacity-20 pointer-events-none" />
+    <section className="py-16 lg:py-24 bg-[#fbfdf9] text-[#172015] border-b border-[#dfe9dc] relative overflow-hidden">
+      <div className="absolute inset-0 bg-grid-pattern opacity-50 pointer-events-none" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-          <span className="text-xs font-bold uppercase tracking-widest text-sky-400 block">
-            Impact & Engagement Institutionnel
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-white">
-            Modèle Pionnier de Mutualité en RDC
-          </h2>
-          <p className="text-sm text-neutral-400 font-medium leading-relaxed">
-            Grâce à la synergie entre les antennes de Bunia et Beni, la MUSACA soutient des milliers de familles face aux risques financiers liés à la maladie.
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="max-w-2xl space-y-2">
+            <span className="section-kicker block">Impact & Pérennité</span>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#172015] leading-tight">
+              Des résultats concrets, <br className="hidden sm:inline" />
+              <span className="text-[#168238]">mesurables et transparents.</span>
+            </h2>
+          </div>
+          <p className="text-sm sm:text-base text-[#566153] max-w-md leading-relaxed">
+            Depuis plus de 17 ans, la MUSACA transforme la solidarité communautaire en sécurité sanitaire tangible pour chaque famille.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* 4 Impact Stat Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {impacts.map((item, idx) => {
             const Icon = item.icon;
             return (
               <div
                 key={idx}
-                className="p-8 bg-neutral-900 border border-neutral-800 rounded-none space-y-4 flex flex-col justify-between hover:border-sky-500 transition-colors"
+                className="group relative bg-white border border-[#dfe9dc] p-6 flex flex-col justify-between hover:border-[#168238] hover:shadow-lg transition-all duration-300 minimal-card"
               >
-                <div className="space-y-4">
-                  <div className="w-12 h-12 bg-[#0F4C81] border border-sky-400/30 flex items-center justify-center text-white rounded-none">
-                    <Icon className="w-6 h-6" />
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-5">
+                    <div className="w-11 h-11 bg-[#edf8e7] border border-[#cfe8c9] flex items-center justify-center text-[#168238] group-hover:bg-[#168238] group-hover:text-white transition-colors duration-300">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 ${item.badgeBg} ${item.badgeText}`}>
+                      {item.badge}
+                    </span>
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-sky-400 block">
-                    {item.label}
-                  </span>
-                  <p className="text-xl font-black uppercase tracking-tight text-white leading-snug">
-                    {item.value}
+
+                  <div className="space-y-1 mb-3">
+                    <div className="text-3xl sm:text-4xl font-black tracking-tight text-[#172015] group-hover:text-[#168238] transition-colors">
+                      {item.value}
+                    </div>
+                    <div className="text-xs font-bold uppercase tracking-wider text-[#168238]">
+                      {item.label}
+                    </div>
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-[#566153] leading-relaxed">
+                    {item.description}
                   </p>
                 </div>
-                <p className="text-xs text-neutral-400 leading-relaxed border-t border-neutral-800 pt-4">
-                  {item.description}
-                </p>
               </div>
             );
           })}
+        </div>
+
+        {/* Bottom Assurance Ribbon */}
+        <div className="mt-8 p-4 sm:p-5 bg-[#f1f6ee] border border-[#dfe9dc] flex flex-col md:flex-row items-center justify-between gap-4">
+          <span className="text-xs sm:text-sm font-bold text-[#172015]">
+            Engagements garantis par les statuts et conventions de la mutuelle
+          </span>
+
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+            {highlights.map((h, i) => (
+              <div key={i} className="flex items-center gap-2 text-xs font-medium text-[#44503f]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#168238] shrink-0" />
+                <span>{h}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

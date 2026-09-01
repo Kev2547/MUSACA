@@ -7,18 +7,18 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function Badge({ className, variant = "primary", children, ...props }: BadgeProps) {
   const variants = {
-    primary: "bg-[#0F4C81] text-white border-[#0F4C81]",
-    secondary: "bg-neutral-900 text-white border-neutral-900",
-    accent: "bg-[#0284C7] text-white border-[#0284C7]",
-    outline: "bg-transparent text-[#0F4C81] border-[#0F4C81]",
-    danger: "bg-red-700 text-white border-red-700",
-    success: "bg-emerald-700 text-white border-emerald-700",
+    primary: "bg-[#168238] text-white border-[#168238]",
+    secondary: "bg-[#172015] text-white border-[#172015]",
+    accent: "bg-[#f2d64b] text-[#172015] border-[#f2d64b]",
+    outline: "bg-transparent text-[#168238] border-[#168238]",
+    danger: "bg-[#e01919] text-white border-[#e01919]",
+    success: "bg-[#edf8e7] text-[#0f6429] border-[#b7dfae]",
   };
 
   return (
     <div
       className={cn(
-        "inline-flex items-center border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded-none",
+        "inline-flex items-center border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded-[3px]",
         variants[variant],
         className
       )}

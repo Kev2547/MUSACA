@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" role="img" aria-labelledby="title">
+  <title id="title">Logo USAID SLR</title>
+  <rect width="240" height="120" fill="#ffffff"/>
+  <rect x="16" y="16" width="208" height="88" rx="3" fill="#ffffff" stroke="#dfe9dc"/>
+  <rect x="42" y="36" width="44" height="48" rx="3" fill="#e01919"/>
+  <text x="53" y="66" font-family="Poppins, Arial, sans-serif" font-size="16" font-weight="800" fill="#ffffff">US</text>
+  <text x="106" y="55" font-family="Poppins, Arial, sans-serif" font-size="18" font-weight="800" fill="#172015">USAID</text>
+  <text x="106" y="76" font-family="Poppins, Arial, sans-serif" font-size="14" font-weight="800" fill="#168238">SLR</text>
+</svg>

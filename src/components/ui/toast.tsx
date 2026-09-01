@@ -41,21 +41,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={toast.id}
             className={cn(
-              "pointer-events-auto flex items-center justify-between p-4 border bg-white shadow-xl text-xs uppercase tracking-wider font-semibold rounded-none transition-all",
+              "pointer-events-auto flex items-center justify-between p-4 border bg-white shadow-xl text-xs uppercase tracking-wider font-semibold rounded-[3px] transition-all",
               toast.type === "success" && "border-emerald-600 border-l-4 text-emerald-950 bg-emerald-50",
               toast.type === "error" && "border-red-600 border-l-4 text-red-950 bg-red-50",
-              toast.type === "info" && "border-[#0F4C81] border-l-4 text-neutral-900 bg-sky-50"
+              toast.type === "info" && "border-[#168238] border-l-4 text-[#172015] bg-[#edf8e7]"
             )}
           >
             <div className="flex items-center space-x-3">
               {toast.type === "success" && <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />}
               {toast.type === "error" && <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />}
-              {toast.type === "info" && <Info className="w-5 h-5 text-[#0F4C81] shrink-0" />}
+              {toast.type === "info" && <Info className="w-5 h-5 text-[#168238] shrink-0" />}
               <span>{toast.message}</span>
             </div>
             <button
               onClick={() => removeToast(toast.id)}
-              className="ml-4 text-neutral-400 hover:text-neutral-900 rounded-none"
+              className="ml-4 text-neutral-400 hover:text-neutral-900 rounded-[3px]"
             >
               <X className="w-4 h-4" />
             </button>
