@@ -26,7 +26,7 @@ export function HeroSection() {
             Santé accessible, solidarité durable.
           </h1>
 
-          <p className="max-w-xl text-base sm:text-lg text-white/82 leading-relaxed font-normal border-l-4 border-[#f2d64b] pl-4">
+          <p className="max-w-xl text-base sm:text-lg text-white/82 leading-relaxed font-normal">
             MUSACA aide les familles de l&apos;Ituri et du Nord-Kivu à accéder aux soins grâce à une solidarité communautaire simple, locale et durable.
           </p>
 
