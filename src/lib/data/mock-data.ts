@@ -190,7 +190,7 @@ export const MOCK_DIRIGEANTS: Dirigeant[] = [
     role: "Directrice Exécutive & Interlocutrice Principale",
     highlight: "Direction Exécutive",
     description: "Gestion stratégique, plaidoyer institutionnel et suivi opérationnel des programmes en Ituri et au Nord-Kivu.",
-    image: "",
+    image: "/mpiana.jpeg",
     order_index: 1,
   },
   {
