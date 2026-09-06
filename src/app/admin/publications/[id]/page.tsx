@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { supabase } from "@/lib/supabase";
 import { uploadToImgBB } from "@/lib/imgbb";
 import { Category, Post } from "@/types/database";
+import { MOCK_POSTS } from "@/lib/data/mock-data";
 
 // @ts-ignore
 import "react-quill-new/dist/quill.snow.css";
@@ -22,11 +23,12 @@ const ReactQuill: any = dynamic(() => import("react-quill-new" as any), { ssr: f
 export default function EditPublicationPage() {
   const router = useRouter();
   const params = useParams();
-  const postId = params.id as string;
+  const postId = (params?.id as string) || "";
   const { showToast } = useToast();
   const quillRef = useRef<any>(null);
 
   const [categories, setCategories] = useState<Category[]>([]);
+  const [realPostId, setRealPostId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [summary, setSummary] = useState("");
@@ -40,7 +42,9 @@ export default function EditPublicationPage() {
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    fetchInitialData();
+    if (postId) {
+      fetchInitialData();
+    }
   }, [postId]);
 
   const fetchInitialData = async () => {
@@ -48,15 +52,22 @@ export default function EditPublicationPage() {
     try {
       const [catsRes, postRes] = await Promise.all([
         supabase.from("categories").select("*").order("name"),
-        supabase.from("posts").select("*").eq("id", postId).single(),
+        supabase.from("posts").select("*").or(`id.eq.${postId},slug.eq.${postId}`).maybeSingle(),
       ]);
 
       if (catsRes.data) {
         setCategories(catsRes.data as Category[]);
       }
 
-      if (postRes.data) {
-        const post = postRes.data as Post;
+      let post: any = postRes.data;
+
+      // Fallback to mock data if not in Supabase yet
+      if (!post) {
+        post = MOCK_POSTS.find((p) => p.id === postId || p.slug === postId) || null;
+      }
+
+      if (post) {
+        setRealPostId(post.id || null);
         setTitle(post.title || "");
         setSlug(post.slug || "");
         setSummary(post.summary || "");
@@ -70,7 +81,7 @@ export default function EditPublicationPage() {
         router.push("/admin/publications");
       }
     } catch {
-      showToast("Erreur de chargement.", "error");
+      showToast("Erreur lors du chargement de l'article.", "error");
     } finally {
       setIsLoading(false);
     }
@@ -96,8 +107,8 @@ export default function EditPublicationPage() {
             quill.setSelection(range.index + 1);
             showToast("Image insérée avec succès dans l'article !", "success");
           }
-        } catch (error: any) {
-          showToast("Erreur lors de l'upload de l'image de l'article.", "error");
+        } catch {
+          showToast("Erreur lors de l'upload de l'image.", "error");
         }
       }
     };
@@ -142,7 +153,7 @@ export default function EditPublicationPage() {
     if (uploadFile) {
       try {
         finalCover = await uploadToImgBB(uploadFile);
-      } catch (err: any) {
+      } catch {
         showToast("Erreur lors de l'upload de la couverture sur ImgBB.", "error");
         setIsSaving(false);
         return;
@@ -161,24 +172,41 @@ export default function EditPublicationPage() {
       updated_at: new Date().toISOString(),
     };
 
-    const { error } = await supabase
-      .from("posts")
-      .update(payload)
-      .eq("id", postId);
+    try {
+      // Check if post exists in Supabase
+      const targetId = realPostId || postId;
+      const { data: existing } = await supabase
+        .from("posts")
+        .select("id")
+        .or(`id.eq.${targetId},slug.eq.${slug.trim()}`)
+        .maybeSingle();
 
-    if (error) {
-      showToast("Impossible d'enregistrer les modifications. Veuillez réessayer.", "error");
+      let error;
+      if (existing?.id) {
+        const res = await supabase.from("posts").update(payload).eq("id", existing.id);
+        error = res.error;
+      } else {
+        const res = await supabase.from("posts").insert([payload]);
+        error = res.error;
+      }
+
+      if (error) {
+        showToast("Impossible d'enregistrer les modifications. Veuillez réessayer.", "error");
+      } else {
+        showToast("Article mis à jour avec succès !", "success");
+        router.push("/admin/publications");
+      }
+    } catch {
+      showToast("Erreur lors de la mise à jour.", "error");
+    } finally {
       setIsSaving(false);
-    } else {
-      showToast("Article mis à jour avec succès !", "success");
-      router.push("/admin/publications");
     }
   };
 
   if (isLoading) {
     return (
       <div className="py-20 text-center text-xs text-neutral-500 font-bold uppercase tracking-wider">
-        Chargement de l&apos;éditeur...
+        Chargement de l&apos;éditeur d&apos;article...
       </div>
     );
   }
@@ -186,7 +214,7 @@ export default function EditPublicationPage() {
   return (
     <div className="space-y-6 max-w-5xl rounded-none">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-neutral-300 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-300 pb-6">
         <div className="flex items-center space-x-4">
           <Link href="/admin/publications">
             <button className="p-2 border border-neutral-300 hover:bg-neutral-200 rounded-none transition-colors">
@@ -196,9 +224,9 @@ export default function EditPublicationPage() {
           <div>
             <div className="flex items-center space-x-2 text-xs font-bold uppercase tracking-widest text-[#0F4C81]">
               <Newspaper className="w-4 h-4" />
-              <span>Modification</span>
+              <span>Modification d&apos;article</span>
             </div>
-            <h1 className="text-2xl font-black uppercase tracking-tight text-neutral-900">
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-neutral-900">
               Modifier la Publication
             </h1>
           </div>
@@ -213,7 +241,7 @@ export default function EditPublicationPage() {
           </Link>
           <Button variant="accent" size="md" onClick={handleUpdate} isLoading={isSaving}>
             <Save className="w-4 h-4 mr-2" />
-            <span>Enregistrer les Modifications</span>
+            <span>Enregistrer</span>
           </Button>
         </div>
       </div>
@@ -221,7 +249,7 @@ export default function EditPublicationPage() {
       <form onSubmit={handleUpdate} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Main Content Area */}
         <div className="lg:col-span-8 space-y-6">
-          <div className="bg-white border border-neutral-300 p-6 space-y-4 rounded-none">
+          <div className="bg-white border border-neutral-300 p-4 sm:p-6 space-y-4 rounded-none">
             <Input
               label="Titre de la publication *"
               placeholder="Ex: Campagne de sensibilisation sur l'eau potable"
@@ -249,7 +277,7 @@ export default function EditPublicationPage() {
           </div>
 
           {/* Quill Rich Text Editor */}
-          <div className="bg-white border border-neutral-300 p-6 space-y-2 rounded-none">
+          <div className="bg-white border border-neutral-300 p-4 sm:p-6 space-y-2 rounded-none">
             <label className="text-xs font-extrabold uppercase tracking-wider text-neutral-800 block">
               Contenu de l&apos;Article (Éditeur Quill JS)
             </label>
@@ -273,7 +301,7 @@ export default function EditPublicationPage() {
         {/* Sidebar Parameters */}
         <div className="lg:col-span-4 space-y-6">
           {/* Status & Options */}
-          <div className="bg-white border border-neutral-300 p-6 space-y-4 rounded-none">
+          <div className="bg-white border border-neutral-300 p-4 sm:p-6 space-y-4 rounded-none">
             <h3 className="text-xs font-black uppercase tracking-wider text-neutral-900 border-b border-neutral-200 pb-2">
               Paramètres de Publication
             </h3>
@@ -312,7 +340,7 @@ export default function EditPublicationPage() {
           </div>
 
           {/* Cover Image */}
-          <div className="bg-white border border-neutral-300 p-6 space-y-4 rounded-none">
+          <div className="bg-white border border-neutral-300 p-4 sm:p-6 space-y-4 rounded-none">
             <h3 className="text-xs font-black uppercase tracking-wider text-neutral-900 border-b border-neutral-200 pb-2">
               Image de Couverture
             </h3>
