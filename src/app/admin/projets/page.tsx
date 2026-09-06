@@ -1,20 +1,45 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { FolderKanban, Plus, Trash2, Edit3, MapPin } from "lucide-react";
-import { MOCK_PROJECTS } from "@/lib/data/mock-data";
 import { Project } from "@/types/database";
+import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
 
 export default function AdminProjetsPage() {
   const { showToast } = useToast();
-  const [projects, setProjects] = useState<Project[]>(MOCK_PROJECTS);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const handleDelete = (id: string) => {
-    setProjects((prev) => prev.filter((p) => p.id !== id));
-    showToast("Le projet a été supprimé.", "info");
+  useEffect(() => {
+    fetchProjects();
+  }, []);
+
+  const fetchProjects = async () => {
+    setIsLoading(true);
+    const { data, error } = await supabase
+      .from("projects")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      showToast("Erreur lors du chargement des projets", "error");
+    } else {
+      setProjects(data as Project[]);
+    }
+    setIsLoading(false);
+  };
+
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from("projects").delete().eq("id", id);
+    if (error) {
+      showToast("Erreur lors de la suppression.", "error");
+    } else {
+      setProjects((prev) => prev.filter((p) => p.id !== id));
+      showToast("Le projet a été supprimé.", "success");
+    }
   };
 
   return (
@@ -48,31 +73,47 @@ export default function AdminProjetsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-200 font-medium">
-            {projects.map((proj) => (
-              <tr key={proj.id} className="hover:bg-neutral-50">
-                <td className="p-4 font-bold text-neutral-900">{proj.title}</td>
-                <td className="p-4">
-                  <Badge variant="primary">{proj.domain}</Badge>
-                </td>
-                <td className="p-4 text-neutral-600">
-                  <span className="flex items-center space-x-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#0284C7]" />
-                    <span>{proj.location || "Canaan, Haïti"}</span>
-                  </span>
-                </td>
-                <td className="p-4">
-                  <Badge variant="success">En cours</Badge>
-                </td>
-                <td className="p-4 text-right space-x-2">
-                  <button
-                    onClick={() => handleDelete(proj.id)}
-                    className="p-1.5 border border-red-200 hover:bg-red-50 text-red-600 rounded-none"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+            {isLoading ? (
+              <tr>
+                <td colSpan={5} className="p-8 text-center text-neutral-500">
+                  Chargement des projets...
                 </td>
               </tr>
-            ))}
+            ) : projects.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="p-8 text-center text-neutral-500">
+                  Aucun projet trouvé.
+                </td>
+              </tr>
+            ) : (
+              projects.map((proj) => (
+                <tr key={proj.id} className="hover:bg-neutral-50">
+                  <td className="p-4 font-bold text-neutral-900">{proj.title}</td>
+                  <td className="p-4">
+                    <Badge variant="primary">{proj.domain}</Badge>
+                  </td>
+                  <td className="p-4 text-neutral-600">
+                    <span className="flex items-center space-x-1">
+                      <MapPin className="w-3.5 h-3.5 text-[#0284C7]" />
+                      <span>{proj.location || "Non spécifié"}</span>
+                    </span>
+                  </td>
+                  <td className="p-4">
+                    {proj.status === "ongoing" && <Badge variant="success">En cours</Badge>}
+                    {proj.status === "completed" && <Badge variant="outline">Terminé</Badge>}
+                    {proj.status === "draft" && <Badge variant="danger">Brouillon</Badge>}
+                  </td>
+                  <td className="p-4 text-right space-x-2">
+                    <button
+                      onClick={() => handleDelete(proj.id)}
+                      className="p-1.5 border border-red-200 hover:bg-red-50 text-red-600 rounded-none"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

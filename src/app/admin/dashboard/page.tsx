@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Newspaper,
@@ -9,24 +11,82 @@ import {
   ArrowRight,
   TrendingUp,
   Clock,
+  Eye,
+  MessageSquare
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MOCK_POSTS, MOCK_PROJECTS } from "@/lib/data/mock-data";
 import { formatDate } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
+import { Post } from "@/types/database";
 
 export default function AdminDashboardPage() {
-  const publishedCount = MOCK_POSTS.filter((p) => p.status === "published").length;
-  const draftCount = MOCK_POSTS.filter((p) => p.status === "draft").length;
+  const [recentPosts, setRecentPosts] = useState<Post[]>([]);
+  const [stats, setStats] = useState({
+    totalPosts: 0,
+    publishedPosts: 0,
+    totalViews: 0,
+    activeProjects: 0,
+    galleryMedia: 0,
+    messagesCount: 0,
+    commentsCount: 0,
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [filterPeriod, setFilterPeriod] = useState<"all" | "month" | "week">("all");
 
-  const stats = [
-    { title: "Publications Totales", value: MOCK_POSTS.length, icon: Newspaper, color: "border border-neutral-300" },
-    { title: "Articles Publiés", value: publishedCount, icon: TrendingUp, color: "border border-neutral-300" },
-    { title: "Brouillons", value: draftCount, icon: Clock, color: "border border-neutral-300" },
-    { title: "Projets Actifs", value: MOCK_PROJECTS.length, icon: FolderKanban, color: "border border-neutral-300" },
-    { title: "Médias Galerie", value: 12, icon: ImageIcon, color: "border border-neutral-300" },
-    { title: "Messages Reçus", value: 5, icon: Mail, color: "border border-neutral-300" },
+  useEffect(() => {
+    fetchDashboardData();
+  }, [filterPeriod]);
+
+  const fetchDashboardData = async () => {
+    setIsLoading(true);
+    
+    // Modify query based on filter if needed (simple implementation for now)
+    let query = supabase.from("posts").select("*, category:categories(name)").order("created_at", { ascending: false });
+
+    if (filterPeriod === "month") {
+      const lastMonth = new Date();
+      lastMonth.setMonth(lastMonth.getMonth() - 1);
+      query = query.gte("created_at", lastMonth.toISOString());
+    } else if (filterPeriod === "week") {
+      const lastWeek = new Date();
+      lastWeek.setDate(lastWeek.getDate() - 7);
+      query = query.gte("created_at", lastWeek.toISOString());
+    }
+
+    const { data: posts } = await query;
+
+    // Fetch other stats
+    const { count: projectsCount } = await supabase.from("projects").select("*", { count: "exact", head: true });
+    const { count: mediaCount } = await supabase.from("gallery_media").select("*", { count: "exact", head: true });
+    const { count: messagesCount } = await supabase.from("contact_messages").select("*", { count: "exact", head: true });
+    const { count: commentsCount } = await supabase.from("comments").select("*", { count: "exact", head: true });
+
+    if (posts) {
+      setRecentPosts(posts.slice(0, 5) as unknown as Post[]);
+      const totalViews = posts.reduce((sum, post) => sum + (post.views_count || 0), 0);
+      setStats({
+        totalPosts: posts.length,
+        publishedPosts: posts.filter((p) => p.status === "published").length,
+        totalViews,
+        activeProjects: projectsCount || 0,
+        galleryMedia: mediaCount || 0,
+        messagesCount: messagesCount || 0,
+        commentsCount: commentsCount || 0,
+      });
+    }
+    
+    setIsLoading(false);
+  };
+
+  const statCards = [
+    { title: "Vues Cumulées", value: stats.totalViews, icon: Eye, color: "border border-neutral-300" },
+    { title: "Articles Publiés", value: stats.publishedPosts, icon: TrendingUp, color: "border border-neutral-300" },
+    { title: "Commentaires", value: stats.commentsCount, icon: MessageSquare, color: "border border-neutral-300" },
+    { title: "Projets Actifs", value: stats.activeProjects, icon: FolderKanban, color: "border border-neutral-300" },
+    { title: "Médias Galerie", value: stats.galleryMedia, icon: ImageIcon, color: "border border-neutral-300" },
+    { title: "Messages Reçus", value: stats.messagesCount, icon: Mail, color: "border border-neutral-300" },
   ];
 
   return (
@@ -61,9 +121,21 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      <div className="flex justify-end">
+        <select
+          value={filterPeriod}
+          onChange={(e) => setFilterPeriod(e.target.value as any)}
+          className="text-xs font-bold uppercase tracking-wider p-2 border border-neutral-300 bg-white text-neutral-700 rounded-none focus:outline-none focus:border-[#0F4C81]"
+        >
+          <option value="all">Depuis le début</option>
+          <option value="month">Ce mois-ci</option>
+          <option value="week">Cette semaine</option>
+        </select>
+      </div>
+
       {/* Stats Widgets Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {stats.map((stat, idx) => {
+        {statCards.map((stat, idx) => {
           const Icon = stat.icon;
           return (
             <Card key={idx} className={`${stat.color} rounded-none bg-white hover:border-[#0F4C81] transition-colors`}>
@@ -76,7 +148,9 @@ export default function AdminDashboardPage() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-black uppercase text-neutral-900">{stat.value}</div>
+                <div className="text-3xl font-black uppercase text-neutral-900">
+                  {isLoading ? "..." : stat.value}
+                </div>
                 <p className="text-[10px] text-neutral-400 font-semibold uppercase tracking-wider mt-1">
                   Données synchronisées Supabase
                 </p>
@@ -108,37 +182,51 @@ export default function AdminDashboardPage() {
               <thead className="bg-neutral-100 border-b border-neutral-300 text-neutral-800 uppercase font-black tracking-wider">
                 <tr>
                   <th className="p-4">Titre</th>
-                  <th className="p-4">Catégorie</th>
+                  <th className="p-4">Vues</th>
                   <th className="p-4">Statut</th>
                   <th className="p-4">Date</th>
                   <th className="p-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200 font-medium">
-                {MOCK_POSTS.map((post) => (
-                  <tr key={post.id} className="hover:bg-neutral-50">
-                    <td className="p-4 font-bold text-neutral-900 max-w-xs truncate">{post.title}</td>
-                    <td className="p-4">
-                      <Badge variant="outline">{post.category?.name || "Général"}</Badge>
-                    </td>
-                    <td className="p-4">
-                      {post.status === "published" ? (
-                        <Badge variant="success">Publié</Badge>
-                      ) : (
-                        <Badge variant="danger">Brouillon</Badge>
-                      )}
-                    </td>
-                    <td className="p-4 text-neutral-500">{formatDate(post.published_at)}</td>
-                    <td className="p-4 text-right">
-                      <Link
-                        href={`/admin/publications`}
-                        className="text-[#0F4C81] hover:underline font-bold"
-                      >
-                        Éditer
-                      </Link>
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-neutral-500">
+                      Chargement...
                     </td>
                   </tr>
-                ))}
+                ) : recentPosts.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-neutral-500">
+                      Aucune publication trouvée.
+                    </td>
+                  </tr>
+                ) : (
+                  recentPosts.map((post) => (
+                    <tr key={post.id} className="hover:bg-neutral-50">
+                      <td className="p-4 font-bold text-neutral-900 max-w-xs truncate">{post.title}</td>
+                      <td className="p-4 text-neutral-600 font-bold flex items-center gap-1">
+                        <Eye className="w-3 h-3" /> {post.views_count || 0}
+                      </td>
+                      <td className="p-4">
+                        {post.status === "published" ? (
+                          <Badge variant="success">Publié</Badge>
+                        ) : (
+                          <Badge variant="danger">Brouillon</Badge>
+                        )}
+                      </td>
+                      <td className="p-4 text-neutral-500">{formatDate(post.published_at || post.created_at)}</td>
+                      <td className="p-4 text-right">
+                        <Link
+                          href={`/admin/publications`}
+                          className="text-[#0F4C81] hover:underline font-bold"
+                        >
+                          Éditer
+                        </Link>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -163,13 +251,13 @@ export default function AdminDashboardPage() {
               </div>
             </Link>
 
-            <Link href="/admin/galerie" className="block">
+            <Link href="/admin/commentaires" className="block">
               <div className="p-4 bg-white border border-neutral-300 hover:border-[#0F4C81] transition-colors rounded-none flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900">Médiathèque Storage</h4>
-                  <p className="text-[11px] text-neutral-500">Uploader photos et albums</p>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900">Commentaires</h4>
+                  <p className="text-[11px] text-neutral-500">Modérer les avis du public</p>
                 </div>
-                <ImageIcon className="w-5 h-5 text-[#0F4C81]" />
+                <MessageSquare className="w-5 h-5 text-[#0F4C81]" />
               </div>
             </Link>
 

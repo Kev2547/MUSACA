@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Plus, Search, Edit3, Trash2, Eye, Newspaper, CheckCircle2, Clock } from "lucide-react";
-import { MOCK_POSTS } from "@/lib/data/mock-data";
 import { Post } from "@/types/database";
+import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -14,27 +14,62 @@ import { formatDate } from "@/lib/utils";
 
 export default function AdminPublicationsPage() {
   const { showToast } = useToast();
-  const [posts, setPosts] = useState<Post[]>(MOCK_POSTS);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [search, setSearch] = useState("");
   const [deleteModalPost, setDeleteModalPost] = useState<Post | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  React.useEffect(() => {
+    fetchPosts();
+  }, []);
+
+  const fetchPosts = async () => {
+    setIsLoading(true);
+    const { data, error } = await supabase
+      .from("posts")
+      .select("*, category:categories(name)")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      showToast("Erreur lors de la récupération des publications", "error");
+    } else {
+      setPosts(data as unknown as Post[]);
+    }
+    setIsLoading(false);
+  };
 
   const filteredPosts = posts.filter((p) =>
-    p.title.toLowerCase().includes(search.toLowerCase())
+    p.title?.toLowerCase().includes(search.toLowerCase())
   );
 
-  const handleDelete = (id: string) => {
-    setPosts((prev) => prev.filter((p) => p.id !== id));
-    showToast("La publication a été supprimée avec succès.", "success");
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from("posts").delete().eq("id", id);
+    if (error) {
+      showToast("Erreur lors de la suppression de la publication.", "error");
+    } else {
+      setPosts((prev) => prev.filter((p) => p.id !== id));
+      showToast("La publication a été supprimée avec succès.", "success");
+    }
     setDeleteModalPost(null);
   };
 
-  const toggleStatus = (id: string) => {
+  const toggleStatus = async (id: string, currentStatus: string) => {
+    const newStatus = currentStatus === "published" ? "draft" : "published";
+    const { error } = await supabase
+      .from("posts")
+      .update({ status: newStatus })
+      .eq("id", id);
+
+    if (error) {
+      showToast("Erreur lors du changement de statut", "error");
+      return;
+    }
+
     setPosts((prev) =>
       prev.map((p) => {
         if (p.id === id) {
-          const newStatus = p.status === "published" ? "draft" : "published";
           showToast(`Statut modifié en: ${newStatus}`, "info");
-          return { ...p, status: newStatus };
+          return { ...p, status: newStatus as any };
         }
         return p;
       })
@@ -94,54 +129,68 @@ export default function AdminPublicationsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-200 font-medium">
-            {filteredPosts.map((post) => (
-              <tr key={post.id} className="hover:bg-neutral-50">
-                <td className="p-4 font-bold text-neutral-900 max-w-sm truncate">{post.title}</td>
-                <td className="p-4">
-                  <Badge variant="outline">{post.category?.name || "Général"}</Badge>
-                </td>
-                <td className="p-4">
-                  <button
-                    onClick={() => toggleStatus(post.id)}
-                    className="cursor-pointer focus:outline-none"
-                    title="Cliquer pour changer le statut"
-                  >
-                    {post.status === "published" ? (
-                      <Badge variant="success" className="flex items-center space-x-1">
-                        <CheckCircle2 className="w-3 h-3 mr-1" />
-                        <span>Publié</span>
-                      </Badge>
-                    ) : (
-                      <Badge variant="danger" className="flex items-center space-x-1">
-                        <Clock className="w-3 h-3 mr-1" />
-                        <span>Brouillon</span>
-                      </Badge>
-                    )}
-                  </button>
-                </td>
-                <td className="p-4 text-neutral-600 font-mono">{post.views_count || 0}</td>
-                <td className="p-4 text-neutral-500">{formatDate(post.published_at || post.created_at)}</td>
-                <td className="p-4 text-right space-x-2">
-                  <Link href={`/actualites/${post.slug}`} target="_blank">
-                    <button className="p-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 rounded-none">
-                      <Eye className="w-3.5 h-3.5" />
-                    </button>
-                  </Link>
-                  <button
-                    onClick={() => showToast("Éditeur chargé pour modification", "info")}
-                    className="p-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 rounded-none"
-                  >
-                    <Edit3 className="w-3.5 h-3.5 text-[#0F4C81]" />
-                  </button>
-                  <button
-                    onClick={() => setDeleteModalPost(post)}
-                    className="p-1.5 border border-red-200 hover:bg-red-50 text-red-600 rounded-none"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+            {isLoading ? (
+              <tr>
+                <td colSpan={6} className="p-8 text-center text-neutral-500">
+                  Chargement des publications...
                 </td>
               </tr>
-            ))}
+            ) : filteredPosts.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="p-8 text-center text-neutral-500">
+                  Aucune publication trouvée.
+                </td>
+              </tr>
+            ) : (
+              filteredPosts.map((post) => (
+                <tr key={post.id} className="hover:bg-neutral-50">
+                  <td className="p-4 font-bold text-neutral-900 max-w-sm truncate">{post.title}</td>
+                  <td className="p-4">
+                    <Badge variant="outline">{post.category?.name || "Général"}</Badge>
+                  </td>
+                  <td className="p-4">
+                    <button
+                      onClick={() => toggleStatus(post.id, post.status)}
+                      className="cursor-pointer focus:outline-none"
+                      title="Cliquer pour changer le statut"
+                    >
+                      {post.status === "published" ? (
+                        <Badge variant="success" className="flex items-center space-x-1">
+                          <CheckCircle2 className="w-3 h-3 mr-1" />
+                          <span>Publié</span>
+                        </Badge>
+                      ) : (
+                        <Badge variant="danger" className="flex items-center space-x-1">
+                          <Clock className="w-3 h-3 mr-1" />
+                          <span>Brouillon</span>
+                        </Badge>
+                      )}
+                    </button>
+                  </td>
+                  <td className="p-4 text-neutral-600 font-mono">{post.views_count || 0}</td>
+                  <td className="p-4 text-neutral-500">{formatDate(post.published_at || post.created_at)}</td>
+                  <td className="p-4 text-right space-x-2">
+                    <Link href={`/actualites/${post.slug}`} target="_blank">
+                      <button className="p-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 rounded-none">
+                        <Eye className="w-3.5 h-3.5" />
+                      </button>
+                    </Link>
+                    <button
+                      onClick={() => showToast("Éditeur chargé pour modification", "info")}
+                      className="p-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 rounded-none"
+                    >
+                      <Edit3 className="w-3.5 h-3.5 text-[#0F4C81]" />
+                    </button>
+                    <button
+                      onClick={() => setDeleteModalPost(post)}
+                      className="p-1.5 border border-red-200 hover:bg-red-50 text-red-600 rounded-none"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

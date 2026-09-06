@@ -1,29 +1,53 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ArrowLeft, Save, Image as ImageIcon, Newspaper } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { MOCK_CATEGORIES } from "@/lib/data/mock-data";
+import { supabase } from "@/lib/supabase";
+import { uploadToImgBB } from "@/lib/imgbb";
+import { Category } from "@/types/database";
+
+import "react-quill/dist/quill.snow.css";
+
+const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
 
 export default function NewPublicationPage() {
   const router = useRouter();
   const { showToast } = useToast();
+  const quillRef = useRef<any>(null);
 
+  const [categories, setCategories] = useState<Category[]>([]);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [summary, setSummary] = useState("");
   const [content, setContent] = useState("");
-  const [categoryId, setCategoryId] = useState(MOCK_CATEGORIES[0].id);
+  const [categoryId, setCategoryId] = useState("");
   const [coverImage, setCoverImage] = useState("");
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [status, setStatus] = useState<"draft" | "published">("published");
   const [isFeatured, setIsFeatured] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const fetchCategories = async () => {
+    const { data, error } = await supabase.from("categories").select("*").order("name");
+    if (!error && data) {
+      setCategories(data as Category[]);
+      if (data.length > 0) {
+        setCategoryId(data[0].id);
+      }
+    }
+  };
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
@@ -37,19 +61,84 @@ export default function NewPublicationPage() {
     );
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setUploadFile(e.target.files[0]);
+    }
+  };
+
+  const imageHandler = () => {
+    const input = document.createElement("input");
+    input.setAttribute("type", "file");
+    input.setAttribute("accept", "image/*");
+    input.click();
+
+    input.onchange = async () => {
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        try {
+          const url = await uploadToImgBB(file);
+          const quill = quillRef.current.getEditor();
+          const range = quill.getSelection(true);
+          quill.insertEmbed(range.index, "image", url);
+        } catch (error) {
+          showToast("Erreur lors de l'upload de l'image.", "error");
+        }
+      }
+    };
+  };
+
+  const modules = useMemo(
+    () => ({
+      toolbar: {
+        container: [
+          [{ header: [1, 2, 3, false] }],
+          ["bold", "italic", "underline", "strike", "blockquote"],
+          [{ list: "ordered" }, { list: "bullet" }],
+          ["link", "image", "video"],
+          ["clean"],
+        ],
+        handlers: {
+          image: imageHandler,
+        },
+      },
+    }),
+    []
+  );
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !summary || !content) {
+    if (!title || !summary || !content || !categoryId) {
       showToast("Veuillez remplir tous les champs obligatoires (*).", "error");
       return;
     }
 
     setIsSaving(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      showToast("Article enregistré avec succès dans Supabase !", "success");
+      let imageUrl = coverImage;
+      if (uploadFile) {
+        imageUrl = await uploadToImgBB(uploadFile);
+      }
+
+      const { error } = await supabase.from("posts").insert([
+        {
+          title,
+          slug,
+          summary,
+          content,
+          category_id: categoryId,
+          cover_image: imageUrl,
+          status,
+          is_featured: isFeatured,
+          published_at: status === "published" ? new Date().toISOString() : null,
+        },
+      ]);
+
+      if (error) throw error;
+
+      showToast("Article enregistré avec succès !", "success");
       router.push("/admin/publications");
-    } catch {
+    } catch (err: any) {
       showToast("Une erreur est survenue lors de l'enregistrement.", "error");
     } finally {
       setIsSaving(false);
@@ -120,45 +209,17 @@ export default function NewPublicationPage() {
                 Contenu Compléter de l&apos;Article (HTML / Texte) *
               </h3>
 
-              {/* Simple Rich Toolbar Simulation */}
-              <div className="flex items-center space-x-1 border border-neutral-300 bg-neutral-100 p-2 text-xs font-bold text-neutral-700 rounded-none">
-                <button
-                  type="button"
-                  onClick={() => setContent((prev) => prev + "<h2>Titre de section</h2>\n")}
-                  className="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-200 rounded-none"
-                >
-                  H2
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setContent((prev) => prev + "<h3>Sous-titre</h3>\n")}
-                  className="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-200 rounded-none"
-                >
-                  H3
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setContent((prev) => prev + "<p>Paragraphe explicatif...</p>\n")}
-                  className="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-200 rounded-none"
-                >
-                  P
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setContent((prev) => prev + "<strong>Texte gras</strong>")}
-                  className="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-200 font-black rounded-none"
-                >
-                  Gras
-                </button>
+              <div className="prose-quill-container min-h-[300px]">
+                <ReactQuill
+                  ref={quillRef}
+                  theme="snow"
+                  value={content}
+                  onChange={setContent}
+                  modules={modules}
+                  placeholder="Rédigez le contenu riche de l'article ici..."
+                  className="bg-white h-[400px] rounded-none mb-10"
+                />
               </div>
-
-              <Textarea
-                rows={12}
-                placeholder="Rédigez le contenu riche de l'article ici..."
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className="font-mono text-xs"
-              />
             </div>
           </div>
 
@@ -171,7 +232,7 @@ export default function NewPublicationPage() {
 
               <Select
                 label="Catégorie *"
-                options={MOCK_CATEGORIES.map((c) => ({ label: c.name, value: c.id }))}
+                options={categories.map((c) => ({ label: c.name, value: c.id }))}
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
               />
@@ -206,21 +267,35 @@ export default function NewPublicationPage() {
                 Image Principale de Couverture
               </h3>
 
-              <Input
-                label="URL de l'image (Supabase Storage)"
-                placeholder="https://..."
-                value={coverImage}
-                onChange={(e) => setCoverImage(e.target.value)}
-              />
+              <div className="space-y-2">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="text-xs w-full"
+                />
+                <p className="text-[10px] text-neutral-500">
+                  Ou entrez directement une URL existante :
+                </p>
+                <Input
+                  placeholder="https://..."
+                  value={coverImage}
+                  onChange={(e) => setCoverImage(e.target.value)}
+                />
+              </div>
 
-              {coverImage ? (
+              {uploadFile ? (
+                <div className="h-32 border border-dashed border-neutral-300 bg-sky-50 flex flex-col items-center justify-center text-[#0F4C81] text-xs font-bold rounded-none">
+                  Fichier sélectionné : {uploadFile.name}
+                </div>
+              ) : coverImage ? (
                 <div className="h-40 border border-neutral-300 rounded-none overflow-hidden">
                   <img src={coverImage} alt="Aperçu" className="w-full h-full object-cover rounded-none" />
                 </div>
               ) : (
                 <div className="h-32 border border-dashed border-neutral-300 bg-neutral-50 flex flex-col items-center justify-center text-neutral-400 text-xs rounded-none">
                   <ImageIcon className="w-6 h-6 mb-1" />
-                  <span>Entrez une URL d&apos;image valide</span>
+                  <span>Aucune image sélectionnée</span>
                 </div>
               )}
             </div>

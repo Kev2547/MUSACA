@@ -1,62 +1,65 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Mail, Trash2, CheckCircle2, Eye } from "lucide-react";
 import { ContactMessage } from "@/types/database";
+import { supabase } from "@/lib/supabase";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { formatDate } from "@/lib/utils";
 
-const MOCK_MESSAGES: ContactMessage[] = [
-  {
-    id: "msg-1",
-    name: "Jean-Baptiste Pierre",
-    email: "jb.pierre@gmail.com",
-    phone: "+509 3412-8890",
-    subject: "Demande d'information sur la mutuelle de santé",
-    message:
-      "Bonjour l'équipe MUSACA, je souhaite connaître les démarches d'adhésion pour une famille de 4 personnes résidant à Canaan.",
-    is_read: false,
-    is_archived: false,
-    created_at: "2026-08-30T14:20:00Z",
-  },
-  {
-    id: "msg-2",
-    name: "Marie-Thérèse Joseph",
-    email: "mt.joseph@outlook.com",
-    phone: "+509 4122-3344",
-    subject: "Proposition de partenariat WASH",
-    message:
-      "Notre comité de quartier souhaite collaborer avec la MUSACA pour la distribution de kits de traitement d'eau potable.",
-    is_read: true,
-    is_archived: false,
-    created_at: "2026-08-28T09:10:00Z",
-  },
-];
-
 export default function AdminMessagesPage() {
   const { showToast } = useToast();
-  const [messages, setMessages] = useState<ContactMessage[]>(MOCK_MESSAGES);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [selectedMessage, setSelectedMessage] = useState<ContactMessage | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const toggleReadStatus = (id: string) => {
-    setMessages(
-      messages.map((m) => {
-        if (m.id === id) {
-          const nextState = !m.is_read;
-          showToast(nextState ? "Marqué comme lu" : "Marqué comme non lu", "info");
-          return { ...m, is_read: nextState };
-        }
-        return m;
-      })
-    );
+  useEffect(() => {
+    fetchMessages();
+  }, []);
+
+  const fetchMessages = async () => {
+    setIsLoading(true);
+    const { data, error } = await supabase
+      .from("contact_messages")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      showToast("Erreur lors du chargement des messages", "error");
+    } else {
+      setMessages(data as ContactMessage[]);
+    }
+    setIsLoading(false);
   };
 
-  const handleDelete = (id: string) => {
-    setMessages(messages.filter((m) => m.id !== id));
-    showToast("Message supprimé.", "info");
-    setSelectedMessage(null);
+  const toggleReadStatus = async (id: string, currentStatus: boolean) => {
+    const nextState = !currentStatus;
+    const { error } = await supabase
+      .from("contact_messages")
+      .update({ is_read: nextState })
+      .eq("id", id);
+
+    if (error) {
+      showToast("Erreur lors de la mise à jour.", "error");
+    } else {
+      setMessages(
+        messages.map((m) => (m.id === id ? { ...m, is_read: nextState } : m))
+      );
+      showToast(nextState ? "Marqué comme lu" : "Marqué comme non lu", "info");
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from("contact_messages").delete().eq("id", id);
+    if (error) {
+      showToast("Erreur lors de la suppression.", "error");
+    } else {
+      setMessages(messages.filter((m) => m.id !== id));
+      showToast("Message supprimé.", "success");
+      setSelectedMessage(null);
+    }
   };
 
   return (
@@ -86,45 +89,59 @@ export default function AdminMessagesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-200 font-medium">
-            {messages.map((msg) => (
-              <tr
-                key={msg.id}
-                className={`hover:bg-neutral-50 ${!msg.is_read ? "bg-sky-50/40 font-bold" : ""}`}
-              >
-                <td className="p-4 text-neutral-900">
-                  <div>{msg.name}</div>
-                  <div className="text-[10px] text-neutral-500 font-mono">{msg.email}</div>
-                </td>
-                <td className="p-4 text-neutral-800 font-semibold">{msg.subject}</td>
-                <td className="p-4 text-neutral-600 font-mono">{msg.phone || "-"}</td>
-                <td className="p-4">
-                  {msg.is_read ? (
-                    <Badge variant="outline">Lu</Badge>
-                  ) : (
-                    <Badge variant="accent">Nouveau</Badge>
-                  )}
-                </td>
-                <td className="p-4 text-neutral-500">{formatDate(msg.created_at)}</td>
-                <td className="p-4 text-right space-x-2">
-                  <button
-                    onClick={() => {
-                      setSelectedMessage(msg);
-                      if (!msg.is_read) toggleReadStatus(msg.id);
-                    }}
-                    className="p-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 rounded-none"
-                    title="Lire le message"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(msg.id)}
-                    className="p-1.5 border border-red-200 hover:bg-red-50 text-red-600 rounded-none"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+            {isLoading ? (
+              <tr>
+                <td colSpan={6} className="p-8 text-center text-neutral-500">
+                  Chargement des messages...
                 </td>
               </tr>
-            ))}
+            ) : messages.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="p-8 text-center text-neutral-500">
+                  Aucun message trouvé.
+                </td>
+              </tr>
+            ) : (
+              messages.map((msg) => (
+                <tr
+                  key={msg.id}
+                  className={`hover:bg-neutral-50 ${!msg.is_read ? "bg-sky-50/40 font-bold" : ""}`}
+                >
+                  <td className="p-4 text-neutral-900">
+                    <div>{msg.name}</div>
+                    <div className="text-[10px] text-neutral-500 font-mono">{msg.email}</div>
+                  </td>
+                  <td className="p-4 text-neutral-800 font-semibold">{msg.subject}</td>
+                  <td className="p-4 text-neutral-600 font-mono">{msg.phone || "-"}</td>
+                  <td className="p-4">
+                    {msg.is_read ? (
+                      <Badge variant="outline">Lu</Badge>
+                    ) : (
+                      <Badge variant="accent">Nouveau</Badge>
+                    )}
+                  </td>
+                  <td className="p-4 text-neutral-500">{formatDate(msg.created_at)}</td>
+                  <td className="p-4 text-right space-x-2">
+                    <button
+                      onClick={() => {
+                        setSelectedMessage(msg);
+                        if (!msg.is_read) toggleReadStatus(msg.id, msg.is_read);
+                      }}
+                      className="p-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 rounded-none"
+                      title="Lire le message"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(msg.id)}
+                      className="p-1.5 border border-red-200 hover:bg-red-50 text-red-600 rounded-none"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -151,7 +168,7 @@ export default function AdminMessagesPage() {
               </p>
             </div>
 
-            <div className="p-4 border border-neutral-300 bg-white rounded-none text-neutral-800 leading-relaxed font-normal">
+            <div className="p-4 border border-neutral-300 bg-white rounded-none text-neutral-800 leading-relaxed font-normal whitespace-pre-wrap">
               {selectedMessage.message}
             </div>
 
