@@ -14,9 +14,10 @@ import { supabase } from "@/lib/supabase";
 import { uploadToImgBB } from "@/lib/imgbb";
 import { Category } from "@/types/database";
 
+// @ts-ignore
 import "react-quill-new/dist/quill.snow.css";
 
-const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
+const ReactQuill: any = dynamic(() => import("react-quill-new" as any), { ssr: false });
 
 export default function NewPublicationPage() {
   const router = useRouter();

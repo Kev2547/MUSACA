@@ -1,7 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Maximize2, X, ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import {
+  Maximize2,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 
@@ -217,8 +223,14 @@ const ITEMS_PER_PAGE = 9;
 export default function GaleriePage() {
   const [gallery, setGallery] = useState<GalleryItem[]>(MOCK_GALLERY);
   const [selectedAlbum, setSelectedAlbum] = useState<string>("all");
-  const [activeImage, setActiveImage] = useState<GalleryItem | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+
+  // Swipe gesture tracking refs
+  const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+  const touchEndY = useRef<number | null>(null);
 
   useEffect(() => {
     fetchMedia();
@@ -242,7 +254,6 @@ export default function GaleriePage() {
             year: "numeric",
           }),
         }));
-        // Merge Supabase photos on top of mock
         setGallery([...mapped, ...MOCK_GALLERY]);
       }
     } catch {
@@ -256,7 +267,7 @@ export default function GaleriePage() {
     (item) => selectedAlbum === "all" || item.album === selectedAlbum
   );
 
-  // Pagination
+  // Pagination calculations
   const totalPages = Math.ceil(filteredGallery.length / ITEMS_PER_PAGE) || 1;
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedItems = filteredGallery.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -264,7 +275,73 @@ export default function GaleriePage() {
   const handleAlbumChange = (album: string) => {
     setSelectedAlbum(album);
     setCurrentPage(1);
+    setActiveIndex(null);
   };
+
+  // Next / Previous navigation in lightbox
+  const showNextImage = useCallback(() => {
+    if (activeIndex === null) return;
+    setActiveIndex((prev) => (prev !== null ? (prev + 1) % filteredGallery.length : null));
+  }, [activeIndex, filteredGallery.length]);
+
+  const showPreviousImage = useCallback(() => {
+    if (activeIndex === null) return;
+    setActiveIndex((prev) =>
+      prev !== null ? (prev - 1 + filteredGallery.length) % filteredGallery.length : null
+    );
+  }, [activeIndex, filteredGallery.length]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (activeIndex === null) return;
+      if (e.key === "ArrowRight") showNextImage();
+      if (e.key === "ArrowLeft") showPreviousImage();
+      if (e.key === "Escape") setActiveIndex(null);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeIndex, showNextImage, showPreviousImage]);
+
+  // Touch Swipe Handlers (Swipe to the right -> Next image, Swipe to the left -> Previous image)
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+    touchEndX.current = null;
+    touchEndY.current = null;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    touchEndX.current = e.touches[0].clientX;
+    touchEndY.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = () => {
+    if (touchStartX.current === null || touchEndX.current === null) return;
+
+    const deltaX = touchEndX.current - touchStartX.current;
+    const deltaY = (touchEndY.current ?? 0) - (touchStartY.current ?? 0);
+
+    // Ensure horizontal gesture is intentional and exceeds threshold
+    const minSwipeDistance = 40;
+    if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > minSwipeDistance) {
+      if (deltaX > 0) {
+        // Swiped right -> next image as requested
+        showNextImage();
+      } else {
+        // Swiped left -> previous image as requested
+        showPreviousImage();
+      }
+    }
+
+    touchStartX.current = null;
+    touchStartY.current = null;
+    touchEndX.current = null;
+    touchEndY.current = null;
+  };
+
+  const activeImage = activeIndex !== null ? filteredGallery[activeIndex] : null;
 
   return (
     <div className="bg-[#fbfdf9] text-[#172015] min-h-screen pb-20">
@@ -315,36 +392,39 @@ export default function GaleriePage() {
       {/* Gallery Grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {paginatedItems.map((item) => (
-            <div
-              key={item.id}
-              onClick={() => setActiveImage(item)}
-              className="group relative h-72 border border-[#dfe9dc] bg-[#102017] overflow-hidden cursor-pointer hover:border-[#168238] transition-all minimal-card shadow-xs"
-            >
-              <img
-                src={item.url}
-                alt={item.title}
-                loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 opacity-90 group-hover:opacity-100"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent opacity-90 group-hover:opacity-100 transition-opacity p-5 flex flex-col justify-between">
-                <div className="flex justify-between items-start">
-                  <Badge variant="accent">{item.album}</Badge>
-                  <div className="p-2 bg-[#102017]/70 text-white border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Maximize2 className="w-4 h-4" />
+          {paginatedItems.map((item, localIdx) => {
+            const globalIndex = startIndex + localIdx;
+            return (
+              <div
+                key={item.id}
+                onClick={() => setActiveIndex(globalIndex)}
+                className="group relative h-72 border border-[#dfe9dc] bg-[#102017] overflow-hidden cursor-pointer hover:border-[#168238] transition-all minimal-card shadow-xs"
+              >
+                <img
+                  src={item.url}
+                  alt={item.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 opacity-90 group-hover:opacity-100"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent opacity-90 group-hover:opacity-100 transition-opacity p-5 flex flex-col justify-between">
+                  <div className="flex justify-between items-start">
+                    <Badge variant="accent">{item.album}</Badge>
+                    <div className="p-2 bg-[#102017]/70 text-white border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Maximize2 className="w-4 h-4" />
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-[#f2d64b] tracking-wider block mb-1">
+                      {item.date}
+                    </span>
+                    <h3 className="text-sm font-bold tracking-tight text-white line-clamp-2 leading-snug">
+                      {item.title}
+                    </h3>
                   </div>
                 </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-[#f2d64b] tracking-wider block mb-1">
-                    {item.date}
-                  </span>
-                  <h3 className="text-sm font-bold tracking-tight text-white line-clamp-2 leading-snug">
-                    {item.title}
-                  </h3>
-                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Pagination */}
@@ -361,7 +441,7 @@ export default function GaleriePage() {
                   window.scrollTo({ top: 400, behavior: "smooth" });
                 }}
                 disabled={currentPage === 1}
-                className="p-2.5 border border-[#dfe9dc] bg-white text-[#172015] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#168238] transition-colors"
+                className="p-2.5 border border-[#dfe9dc] bg-white text-[#172015] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#168238] transition-colors cursor-pointer"
                 title="Page précédente"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -390,7 +470,7 @@ export default function GaleriePage() {
                   window.scrollTo({ top: 400, behavior: "smooth" });
                 }}
                 disabled={currentPage === totalPages}
-                className="p-2.5 border border-[#dfe9dc] bg-white text-[#172015] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#168238] transition-colors"
+                className="p-2.5 border border-[#dfe9dc] bg-white text-[#172015] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#168238] transition-colors cursor-pointer"
                 title="Page suivante"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -400,35 +480,82 @@ export default function GaleriePage() {
         )}
       </div>
 
-      {/* Lightbox Overlay Modal */}
-      {activeImage && (
+      {/* Lightbox Overlay Modal with Swipe, Arrows & Keyboard Navigation */}
+      {activeImage && activeIndex !== null && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
-          onClick={() => setActiveImage(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/92 backdrop-blur-md select-none"
+          onClick={() => setActiveIndex(null)}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
         >
+          {/* Previous Arrow Button (Desktop & Mobile) */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              showPreviousImage();
+            }}
+            className="absolute left-2 sm:left-6 z-50 p-2 sm:p-3 bg-black/60 hover:bg-black/90 text-white border border-white/20 transition-all rounded-none cursor-pointer focus:outline-none"
+            title="Image précédente (Flèche gauche ou glisser vers la gauche)"
+          >
+            <ChevronLeft className="w-6 h-6 sm:w-8 sm:h-8" />
+          </button>
+
+          {/* Next Arrow Button (Desktop & Mobile) */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              showNextImage();
+            }}
+            className="absolute right-2 sm:right-6 z-50 p-2 sm:p-3 bg-black/60 hover:bg-black/90 text-white border border-white/20 transition-all rounded-none cursor-pointer focus:outline-none"
+            title="Image suivante (Flèche droite ou glisser vers la droite)"
+          >
+            <ChevronRight className="w-6 h-6 sm:w-8 sm:h-8" />
+          </button>
+
           <div
-            className="relative max-w-4xl w-full bg-[#102017] border border-white/15 p-6 space-y-4 text-white shadow-2xl"
+            className="relative max-w-5xl w-full bg-[#102017] border border-white/15 p-4 sm:p-6 space-y-4 text-white shadow-2xl rounded-none"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Topbar in Lightbox */}
             <div className="flex items-center justify-between border-b border-white/12 pb-3">
-              <Badge variant="primary">{activeImage.album}</Badge>
-              <button
-                onClick={() => setActiveImage(null)}
-                className="p-1 text-white/60 hover:text-white cursor-pointer"
-              >
-                <X className="w-6 h-6" />
-              </button>
+              <div className="flex items-center space-x-3">
+                <Badge variant="primary">{activeImage.album}</Badge>
+                <span className="text-xs font-mono text-[#f2d64b] font-bold">
+                  {activeIndex + 1} / {filteredGallery.length}
+                </span>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <span className="hidden sm:inline-block text-[11px] text-neutral-400 font-medium">
+                  Glissez ou utilisez les flèches du clavier
+                </span>
+                <button
+                  onClick={() => setActiveIndex(null)}
+                  className="p-1.5 bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                  title="Fermer (Échap)"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
-            <div className="max-h-[70vh] overflow-hidden flex items-center justify-center bg-black/50 border border-white/10">
+
+            {/* Main Image Container */}
+            <div className="relative max-h-[72vh] overflow-hidden flex items-center justify-center bg-black/60 border border-white/10">
               <img
                 src={activeImage.url}
                 alt={activeImage.title}
-                className="max-h-[70vh] w-auto object-contain"
+                key={activeImage.id}
+                className="max-h-[72vh] w-auto max-w-full object-contain transition-all duration-300"
               />
             </div>
-            <div className="flex items-center justify-between pt-2 text-xs text-neutral-400">
-              <span className="font-bold text-white uppercase tracking-wider">{activeImage.title}</span>
-              <span className="font-mono">{activeImage.date}</span>
+
+            {/* Bottom Caption */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 text-xs text-neutral-300">
+              <span className="font-bold text-white uppercase tracking-wider text-sm">
+                {activeImage.title}
+              </span>
+              <span className="font-mono text-neutral-400 shrink-0">{activeImage.date}</span>
             </div>
           </div>
         </div>
