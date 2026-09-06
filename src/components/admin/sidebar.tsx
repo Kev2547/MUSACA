@@ -10,17 +10,19 @@ import {
   FolderKanban,
   Image as ImageIcon,
   Handshake,
+  MessageSquare,
   Mail,
   LogOut,
-  Shield,
   UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
+import { supabase } from "@/lib/supabase";
 
 const adminNavItems = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
   { name: "Publications", href: "/admin/publications", icon: Newspaper },
+  { name: "Commentaires", href: "/admin/commentaires", icon: MessageSquare },
   { name: "Catégories", href: "/admin/categories", icon: FolderTree },
   { name: "Projets", href: "/admin/projets", icon: FolderKanban },
   { name: "Organes Dirigeants", href: "/admin/dirigeants", icon: UserCheck },
@@ -34,9 +36,15 @@ export function AdminSidebar() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  const handleLogout = () => {
-    showToast("Déconnexion de la session d'administration.", "info");
-    router.push("/admin/login");
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+      showToast("Vous avez été déconnecté.", "info");
+      router.push("/admin/login");
+      router.refresh();
+    } catch {
+      router.push("/admin/login");
+    }
   };
 
   return (
@@ -85,7 +93,7 @@ export function AdminSidebar() {
       <div className="p-4 border-t border-neutral-800">
         <button
           onClick={handleLogout}
-          className="w-full flex items-center space-x-3 px-4 py-3 text-xs uppercase tracking-wider font-bold text-red-400 hover:bg-red-950/40 hover:text-red-300 border border-red-900/40 transition-colors rounded-none"
+          className="w-full flex items-center space-x-3 px-4 py-3 text-xs uppercase tracking-wider font-bold text-red-400 hover:bg-red-950/40 hover:text-red-300 border border-red-900/40 transition-colors rounded-none cursor-pointer"
         >
           <LogOut className="w-4 h-4 shrink-0" />
           <span>Déconnexion</span>

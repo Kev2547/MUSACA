@@ -152,7 +152,7 @@ export default function AdminDashboardPage() {
                   {isLoading ? "..." : stat.value}
                 </div>
                 <p className="text-[10px] text-neutral-400 font-semibold uppercase tracking-wider mt-1">
-                  Données synchronisées Supabase
+                  Données synchronisées en temps réel
                 </p>
               </CardContent>
             </Card>

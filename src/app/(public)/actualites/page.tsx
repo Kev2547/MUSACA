@@ -1,29 +1,72 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Search, Calendar, Eye, ArrowRight, Filter } from "lucide-react";
 import { MOCK_POSTS, MOCK_CATEGORIES } from "@/lib/data/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { formatDate } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
+import { Post, Category } from "@/types/database";
 
 export default function ActualitesPage() {
+  const [posts, setPosts] = useState<any[]>(MOCK_POSTS);
+  const [categories, setCategories] = useState<any[]>(MOCK_CATEGORIES);
+  const [isLoading, setIsLoading] = useState(true);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"recent" | "popular">("recent");
 
-  const filteredPosts = MOCK_POSTS.filter((post) => {
-    const matchesSearch =
-      post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.summary.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory =
-      selectedCategory === "all" || post.category_id === selectedCategory || post.category?.slug === selectedCategory;
-    return matchesSearch && matchesCategory;
-  }).sort((a, b) => {
-    if (sortBy === "popular") return (b.views_count || 0) - (a.views_count || 0);
-    return new Date(b.published_at || b.created_at).getTime() - new Date(a.published_at || a.created_at).getTime();
-  });
+  useEffect(() => {
+    fetchNewsData();
+  }, []);
+
+  const fetchNewsData = async () => {
+    setIsLoading(true);
+    try {
+      const [postsRes, catRes] = await Promise.all([
+        supabase
+          .from("posts")
+          .select("*, category:categories(*), author:profiles(*)")
+          .eq("status", "published")
+          .order("published_at", { ascending: false }),
+        supabase.from("categories").select("*").order("name"),
+      ]);
+
+      if (postsRes.data && postsRes.data.length > 0) {
+        setPosts(postsRes.data);
+      }
+      if (catRes.data && catRes.data.length > 0) {
+        setCategories(catRes.data);
+      }
+    } catch {
+      // Keep mock data as fallback
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const filteredPosts = posts
+    .filter((post) => {
+      const matchesSearch =
+        post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (post.summary && post.summary.toLowerCase().includes(searchQuery.toLowerCase()));
+      const matchesCategory =
+        selectedCategory === "all" ||
+        post.category_id === selectedCategory ||
+        post.category?.id === selectedCategory ||
+        post.category?.slug === selectedCategory;
+      return matchesSearch && matchesCategory;
+    })
+    .sort((a, b) => {
+      if (sortBy === "popular") return (b.views_count || 0) - (a.views_count || 0);
+      return (
+        new Date(b.published_at || b.created_at).getTime() -
+        new Date(a.published_at || a.created_at).getTime()
+      );
+    });
 
   const featuredPost = filteredPosts[0];
   const listPosts = filteredPosts.slice(1);
@@ -62,7 +105,7 @@ export default function ActualitesPage() {
             >
               Toutes les catégories
             </button>
-            {MOCK_CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
@@ -117,7 +160,7 @@ export default function ActualitesPage() {
                 setSearchQuery("");
                 setSelectedCategory("all");
               }}
-              className="mt-4 text-xs font-bold uppercase tracking-widest text-[#168238] underline"
+              className="mt-4 text-xs font-bold uppercase tracking-widest text-[#168238] underline cursor-pointer"
             >
               Réinitialiser les filtres
             </button>
@@ -169,7 +212,7 @@ export default function ActualitesPage() {
 
                     <div className="flex items-center space-x-1 text-xs text-neutral-400">
                       <Eye className="w-4 h-4" />
-                      <span>{featuredPost.views_count || 0}</span>
+                      <span>{featuredPost.views_count || 0} vues</span>
                     </div>
                   </div>
                 </div>
@@ -226,7 +269,7 @@ export default function ActualitesPage() {
 
                       <span className="flex items-center space-x-1 text-[11px] text-neutral-400">
                         <Eye className="w-3.5 h-3.5" />
-                        <span>{post.views_count || 0}</span>
+                        <span>{post.views_count || 0} vues</span>
                       </span>
                     </div>
                   </div>

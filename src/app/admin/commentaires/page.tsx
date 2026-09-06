@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { MessageSquare, Trash2, CheckCircle, XCircle, Eye } from "lucide-react";
+import { MessageSquare, Trash2, CheckCircle, XCircle, Eye, Reply, Send } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { formatDate } from "@/lib/utils";
 
@@ -14,15 +16,19 @@ interface Comment {
   author_name: string;
   author_email: string;
   content: string;
-  is_approved: boolean;
+  parent_id?: string | null;
+  status?: string;
+  is_approved?: boolean;
   created_at: string;
-  posts: { title: string };
+  posts?: { title: string };
 }
 
 export default function AdminCommentsPage() {
   const { showToast } = useToast();
   const [comments, setComments] = useState<Comment[]>([]);
   const [selectedComment, setSelectedComment] = useState<Comment | null>(null);
+  const [replyContent, setReplyContent] = useState("");
+  const [isSendingReply, setIsSendingReply] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -44,24 +50,40 @@ export default function AdminCommentsPage() {
     setIsLoading(false);
   };
 
-  const toggleApprovalStatus = async (id: string, currentStatus: boolean) => {
-    const nextState = !currentStatus;
+  const isApproved = (c: Comment) => c.status === "approved" || c.is_approved === true;
+
+  const toggleApprovalStatus = async (comment: Comment) => {
+    const currentStatus = isApproved(comment);
+    const nextApproved = !currentStatus;
+    const nextStatus = nextApproved ? "approved" : "hidden";
+
     const { error } = await supabase
       .from("comments")
-      .update({ is_approved: nextState })
-      .eq("id", id);
+      .update({
+        status: nextStatus,
+        is_approved: nextApproved,
+      })
+      .eq("id", comment.id);
 
     if (error) {
-      showToast("Erreur lors de la mise à jour.", "error");
+      showToast("Impossible de mettre à jour le statut du commentaire.", "error");
     } else {
       setComments(
-        comments.map((c) => (c.id === id ? { ...c, is_approved: nextState } : c))
+        comments.map((c) =>
+          c.id === comment.id
+            ? { ...c, status: nextStatus, is_approved: nextApproved }
+            : c
+        )
       );
-      showToast(nextState ? "Commentaire approuvé" : "Commentaire masqué", "info");
+      if (selectedComment && selectedComment.id === comment.id) {
+        setSelectedComment({ ...selectedComment, status: nextStatus, is_approved: nextApproved });
+      }
+      showToast(nextApproved ? "Commentaire approuvé et visible" : "Commentaire masqué", "info");
     }
   };
 
   const handleDelete = async (id: string) => {
+    if (!confirm("Supprimer définitivement ce commentaire ?")) return;
     const { error } = await supabase.from("comments").delete().eq("id", id);
     if (error) {
       showToast("Erreur lors de la suppression.", "error");
@@ -69,6 +91,41 @@ export default function AdminCommentsPage() {
       setComments(comments.filter((c) => c.id !== id));
       showToast("Commentaire supprimé.", "success");
       setSelectedComment(null);
+    }
+  };
+
+  const handleSendAdminReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedComment || !replyContent.trim()) return;
+
+    setIsSendingReply(true);
+    try {
+      const { data, error } = await supabase
+        .from("comments")
+        .insert([
+          {
+            post_id: selectedComment.post_id,
+            parent_id: selectedComment.id,
+            author_name: "Administration MUSACA",
+            author_email: "direction@musaca.org",
+            content: replyContent.trim(),
+            status: "approved",
+            is_approved: true,
+          },
+        ])
+        .select("*, posts(title)")
+        .single();
+
+      if (error) throw error;
+
+      setComments([data as unknown as Comment, ...comments]);
+      setReplyContent("");
+      showToast("Réponse officielle publiée avec succès !", "success");
+      setSelectedComment(null);
+    } catch {
+      showToast("Impossible d'envoyer la réponse. Veuillez réessayer.", "error");
+    } finally {
+      setIsSendingReply(false);
     }
   };
 
@@ -81,7 +138,7 @@ export default function AdminCommentsPage() {
             <span>Interactions Publiques</span>
           </div>
           <h1 className="text-2xl font-black uppercase tracking-tight text-neutral-900">
-            Gestion des Commentaires
+            Gestion & Modération des Commentaires
           </h1>
         </div>
       </div>
@@ -108,59 +165,72 @@ export default function AdminCommentsPage() {
             ) : comments.length === 0 ? (
               <tr>
                 <td colSpan={6} className="p-8 text-center text-neutral-500">
-                  Aucun commentaire trouvé.
+                  Aucun commentaire enregistré pour l&apos;instant.
                 </td>
               </tr>
             ) : (
-              comments.map((comment) => (
-                <tr key={comment.id} className="hover:bg-neutral-50">
-                  <td className="p-4 text-neutral-900">
-                    <div className="font-bold">{comment.author_name}</div>
-                    <div className="text-[10px] text-neutral-500 font-mono">
-                      {comment.author_email || "Aucun email"}
-                    </div>
-                  </td>
-                  <td className="p-4 text-neutral-800 font-semibold max-w-xs truncate">
-                    {comment.posts?.title}
-                  </td>
-                  <td className="p-4 text-neutral-600 truncate max-w-[200px]">
-                    {comment.content}
-                  </td>
-                  <td className="p-4">
-                    {comment.is_approved ? (
-                      <Badge variant="success">Publié</Badge>
-                    ) : (
-                      <Badge variant="danger">Masqué</Badge>
-                    )}
-                  </td>
-                  <td className="p-4 text-neutral-500">{formatDate(comment.created_at)}</td>
-                  <td className="p-4 text-right space-x-2">
-                    <button
-                      onClick={() => toggleApprovalStatus(comment.id, comment.is_approved)}
-                      className={`p-1.5 border hover:bg-neutral-100 rounded-none ${
-                        comment.is_approved ? "border-red-200 text-red-600" : "border-green-200 text-green-600"
-                      }`}
-                      title={comment.is_approved ? "Masquer" : "Approuver"}
-                    >
-                      {comment.is_approved ? <XCircle className="w-3.5 h-3.5" /> : <CheckCircle className="w-3.5 h-3.5" />}
-                    </button>
-                    <button
-                      onClick={() => setSelectedComment(comment)}
-                      className="p-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 rounded-none"
-                      title="Lire le commentaire"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(comment.id)}
-                      className="p-1.5 border border-red-200 hover:bg-red-50 text-red-600 rounded-none"
-                      title="Supprimer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
-                </tr>
-              ))
+              comments.map((comment) => {
+                const approved = isApproved(comment);
+                return (
+                  <tr key={comment.id} className="hover:bg-neutral-50">
+                    <td className="p-4 text-neutral-900">
+                      <div className="font-bold flex items-center space-x-1.5">
+                        <span>{comment.author_name}</span>
+                        {comment.parent_id && (
+                          <span className="text-[9px] bg-sky-100 text-sky-800 px-1 font-mono uppercase">
+                            Réponse
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-neutral-500 font-mono">
+                        {comment.author_email || "Aucun email"}
+                      </div>
+                    </td>
+                    <td className="p-4 text-neutral-800 font-semibold max-w-xs truncate">
+                      {comment.posts?.title || "Article lié"}
+                    </td>
+                    <td className="p-4 text-neutral-600 truncate max-w-[220px]">
+                      {comment.content}
+                    </td>
+                    <td className="p-4">
+                      {approved ? (
+                        <Badge variant="success">Publié</Badge>
+                      ) : (
+                        <Badge variant="danger">Masqué</Badge>
+                      )}
+                    </td>
+                    <td className="p-4 text-neutral-500">{formatDate(comment.created_at)}</td>
+                    <td className="p-4 text-right space-x-2">
+                      <button
+                        onClick={() => toggleApprovalStatus(comment)}
+                        className={`p-1.5 border hover:bg-neutral-100 rounded-none transition-colors ${
+                          approved ? "border-amber-200 text-amber-700" : "border-green-200 text-green-600"
+                        }`}
+                        title={approved ? "Masquer ce commentaire" : "Approuver ce commentaire"}
+                      >
+                        {approved ? <XCircle className="w-3.5 h-3.5" /> : <CheckCircle className="w-3.5 h-3.5" />}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedComment(comment);
+                          setReplyContent("");
+                        }}
+                        className="p-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 rounded-none transition-colors"
+                        title="Détails et Répondre"
+                      >
+                        <Reply className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(comment.id)}
+                        className="p-1.5 border border-red-200 hover:bg-red-50 text-red-600 rounded-none transition-colors"
+                        title="Supprimer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -170,42 +240,64 @@ export default function AdminCommentsPage() {
         <Modal
           isOpen={true}
           onClose={() => setSelectedComment(null)}
-          title="Détails du Commentaire"
+          title="Détails du Commentaire & Réponse"
         >
           <div className="space-y-4 text-xs">
             <div className="p-3 bg-neutral-100 border border-neutral-200 rounded-none space-y-1">
               <p>
-                <strong>Auteur :</strong> {selectedComment.author_name}
+                <strong>Auteur :</strong> {selectedComment.author_name} ({selectedComment.author_email || "Email non renseigné"})
               </p>
               <p>
-                <strong>Email :</strong> {selectedComment.author_email || "Non renseigné"}
-              </p>
-              <p>
-                <strong>Article :</strong> {selectedComment.posts?.title}
+                <strong>Article :</strong> {selectedComment.posts?.title || "Article lié"}
               </p>
               <p>
                 <strong>Date :</strong> {formatDate(selectedComment.created_at)}
               </p>
+              <p>
+                <strong>Statut :</strong>{" "}
+                {isApproved(selectedComment) ? (
+                  <span className="text-emerald-700 font-bold uppercase">Publié / Visible</span>
+                ) : (
+                  <span className="text-red-700 font-bold uppercase">Masqué</span>
+                )}
+              </p>
             </div>
 
-            <div className="p-4 border border-neutral-300 bg-white rounded-none text-neutral-800 leading-relaxed font-normal whitespace-pre-wrap">
-              {selectedComment.content}
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 block mb-1">
+                Message du visiteur :
+              </span>
+              <div className="p-4 border border-neutral-300 bg-white rounded-none text-neutral-800 leading-relaxed font-normal whitespace-pre-wrap">
+                {selectedComment.content}
+              </div>
             </div>
 
-            <div className="flex justify-end pt-4 border-t border-neutral-200 space-x-3">
-              <button
-                onClick={() => toggleApprovalStatus(selectedComment.id, selectedComment.is_approved)}
-                className="px-3 py-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 font-bold uppercase tracking-wider text-xs rounded-none"
-              >
-                {selectedComment.is_approved ? "Masquer" : "Approuver"}
-              </button>
-              <button
-                onClick={() => handleDelete(selectedComment.id)}
-                className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold uppercase tracking-wider text-xs rounded-none"
-              >
-                Supprimer
-              </button>
-            </div>
+            <form onSubmit={handleSendAdminReply} className="space-y-3 pt-3 border-t border-neutral-200">
+              <label className="text-xs font-bold uppercase tracking-wider text-neutral-800 block">
+                Répondre officiellement en tant qu&apos;Administration MUSACA :
+              </label>
+              <Textarea
+                rows={3}
+                placeholder="Rédigez la réponse institutionnelle..."
+                value={replyContent}
+                onChange={(e) => setReplyContent(e.target.value)}
+                required
+              />
+              <div className="flex justify-between items-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => toggleApprovalStatus(selectedComment)}
+                  className="px-3 py-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 font-bold uppercase tracking-wider text-xs rounded-none"
+                >
+                  {isApproved(selectedComment) ? "Masquer le commentaire" : "Approuver le commentaire"}
+                </button>
+
+                <Button variant="accent" size="sm" type="submit" disabled={isSendingReply}>
+                  <Send className="w-3 h-3 mr-1.5" />
+                  <span>{isSendingReply ? "Publication..." : "Envoyer la réponse"}</span>
+                </Button>
+              </div>
+            </form>
           </div>
         </Modal>
       )}

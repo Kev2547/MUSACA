@@ -2,10 +2,11 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, Lock, ArrowRight } from "lucide-react";
+import { Shield, Lock, ArrowRight, AlertCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { supabase } from "@/lib/supabase";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -13,18 +14,34 @@ export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setAuthError(null);
 
     try {
-      // Simulate auth / Supabase sign in
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      showToast("Connexion réussie. Bienvenue dans l'espace administrateur.", "success");
-      router.push("/admin/dashboard");
-    } catch {
-      showToast("Identifiants incorrects. Veuillez réessayer.", "error");
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: password.trim(),
+      });
+
+      if (error) {
+        setAuthError(error.message);
+        showToast(error.message || "Identifiants invalides.", "error");
+        setIsLoading(false);
+        return;
+      }
+
+      if (data?.session) {
+        showToast("Connexion réussie. Bienvenue dans l'espace admin MUSACA.", "success");
+        router.push("/admin/dashboard");
+        router.refresh();
+      }
+    } catch (err: any) {
+      setAuthError(err.message || "Une erreur inattendue est survenue.");
+      showToast("Erreur de connexion.", "error");
     } finally {
       setIsLoading(false);
     }
@@ -50,12 +67,19 @@ export default function AdminLoginPage() {
           </div>
         </div>
 
+        {authError && (
+          <div className="p-3 bg-red-950/60 border border-red-800 text-red-300 text-xs flex items-start space-x-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{authError}</span>
+          </div>
+        )}
+
         {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-5">
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
-                Adresse Email Admin
+                Adresse Email Administrateur
               </label>
               <Input
                 type="email"
@@ -95,9 +119,12 @@ export default function AdminLoginPage() {
           </Button>
         </form>
 
-        <div className="pt-4 border-t border-neutral-800 text-center">
-          <span className="text-[11px] text-neutral-500 uppercase tracking-widest font-semibold">
+        <div className="pt-4 border-t border-neutral-800 text-center space-y-2">
+          <span className="text-[11px] text-neutral-500 uppercase tracking-widest font-semibold block">
             Accès sécurisé réservé aux membres autorisés MUSACA
+          </span>
+          <span className="text-[10px] text-neutral-600 block">
+            Compte admin initial : admin@musaca.org
           </span>
         </div>
       </div>

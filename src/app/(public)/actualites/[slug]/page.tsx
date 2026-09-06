@@ -1,39 +1,122 @@
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Calendar, User, Eye, Share2, Tag, ArrowRight } from "lucide-react";
+import { Metadata } from "next";
+import { ArrowLeft, Calendar, User, Eye, Tag, ArrowRight } from "lucide-react";
 import { MOCK_POSTS } from "@/lib/data/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
+import {
+  ShareButtons,
+  ViewTracker,
+  CommentsSection,
+} from "@/components/public/article-interactive";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  return MOCK_POSTS.map((post) => ({
-    slug: post.slug,
-  }));
+async function getPost(slug: string) {
+  try {
+    const { data, error } = await supabase
+      .from("posts")
+      .select("*, category:categories(*), author:profiles(*)")
+      .eq("slug", slug)
+      .single();
+
+    if (!error && data) {
+      return data;
+    }
+  } catch {
+    // Supabase query failed, fall back to mock
+  }
+
+  // Fallback to mock data
+  return MOCK_POSTS.find((p) => p.slug === slug) || null;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await getPost(slug);
+
+  if (!post) {
+    return {
+      title: "Article non trouvé | MUSACA",
+    };
+  }
+
+  const coverImage =
+    post.cover_image ||
+    "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=1200&auto=format&fit=crop";
+
+  return {
+    title: `${post.title} | MUSACA Mutuelle de Santé`,
+    description: post.summary,
+    openGraph: {
+      title: post.title,
+      description: post.summary,
+      url: `/actualites/${post.slug}`,
+      type: "article",
+      publishedTime: post.published_at || post.created_at,
+      images: [
+        {
+          url: coverImage,
+          width: 1200,
+          height: 630,
+          alt: post.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.summary,
+      images: [coverImage],
+    },
+  };
 }
 
 export const dynamicParams = true;
 
 export default async function ArticleDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const post = MOCK_POSTS.find((p) => p.slug === slug) || MOCK_POSTS[0];
+  const post = await getPost(slug);
 
   if (!post) {
     notFound();
   }
 
-  const relatedPosts = MOCK_POSTS.filter((p) => p.id !== post.id).slice(0, 2);
+  // Fetch related posts
+  let relatedPosts: any[] = [];
+  try {
+    const { data } = await supabase
+      .from("posts")
+      .select("*, category:categories(*)")
+      .neq("id", post.id)
+      .limit(2);
+    if (data && data.length > 0) {
+      relatedPosts = data;
+    }
+  } catch {
+    relatedPosts = MOCK_POSTS.filter((p) => p.slug !== slug).slice(0, 2);
+  }
+
+  if (relatedPosts.length === 0) {
+    relatedPosts = MOCK_POSTS.filter((p) => p.slug !== slug).slice(0, 2);
+  }
 
   return (
     <article className="bg-[#fbfdf9] text-[#172015] min-h-screen pb-20">
+      {/* Article Header Banner */}
       <div className="bg-[#102017] text-white pt-32 sm:pt-40 pb-20 sm:pb-28 min-h-[46vh] flex items-center border-b border-[#dfe9dc] relative overflow-hidden">
-        <div className="absolute inset-0 z-0 opacity-80">
-          <img src="/image3.jpg" alt="Article MUSACA" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#102017]/88 via-[#102017]/58 to-transparent" />
+        <div className="absolute inset-0 z-0 opacity-70">
+          <img
+            src={post.cover_image || "/image3.jpg"}
+            alt={post.title}
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#102017]/90 via-[#102017]/70 to-[#102017]/40" />
         </div>
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 w-full">
           <Link
@@ -60,66 +143,63 @@ export default async function ArticleDetailPage({ params }: PageProps) {
               <User className="w-4 h-4 text-[#f2d64b]" />
               <span>Par {post.author?.full_name || "Direction MUSACA"}</span>
             </span>
-            <span className="flex items-center space-x-2 text-neutral-400">
-              <Eye className="w-4 h-4" />
-              <span>{post.views_count || 1} vues</span>
+            <span className="flex items-center space-x-2 text-neutral-300">
+              <Eye className="w-4 h-4 text-[#f2d64b]" />
+              <ViewTracker postId={post.id} initialViews={post.views_count || 0} />
             </span>
           </div>
         </div>
       </div>
 
-      {/* Main Container */}
+      {/* Main Content Container */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Cover Image */}
-        <div className="mb-10 border border-[#dfe9dc] bg-[#f1f6ee] overflow-hidden minimal-card">
-          <img
-            src={
-              post.cover_image ||
-              "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=1200&auto=format&fit=crop"
-            }
-            alt={post.title}
-            className="w-full h-auto max-h-[500px] object-cover"
-          />
-        </div>
+        {post.cover_image && (
+          <div className="mb-10 border border-[#dfe9dc] bg-[#f1f6ee] overflow-hidden minimal-card">
+            <img
+              src={post.cover_image}
+              alt={post.title}
+              className="w-full h-auto max-h-[520px] object-cover"
+            />
+          </div>
+        )}
 
         {/* Article Summary Box */}
-        <div className="p-6 bg-white border border-[#dfe9dc] space-y-2 minimal-card mb-10">
-          <span className="section-kicker">
-            Résumé de la publication
-          </span>
-          <p className="text-sm sm:text-base text-[#44503f] font-medium leading-relaxed">
-            {post.summary}
-          </p>
-        </div>
+        {post.summary && (
+          <div className="p-6 bg-white border border-[#dfe9dc] space-y-2 minimal-card mb-10">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-[#168238] block">
+              Résumé de la publication
+            </span>
+            <p className="text-sm sm:text-base text-[#44503f] font-medium leading-relaxed">
+              {post.summary}
+            </p>
+          </div>
+        )}
 
         {/* Editorial Body Content */}
         <div className="prose prose-neutral max-w-none prose-headings:uppercase prose-headings:font-black prose-headings:tracking-tight prose-h2:text-2xl prose-h2:border-b prose-h2:border-neutral-200 prose-h2:pb-2 prose-p:text-neutral-700 prose-p:leading-relaxed prose-p:text-base">
           <div dangerouslySetInnerHTML={{ __html: post.content }} />
         </div>
 
-        {/* Post Footer & Share */}
-        <div className="mt-12 pt-8 border-t border-neutral-300 flex flex-col sm:flex-row items-center justify-between gap-4">
+        {/* Post Footer & Social Share */}
+        <div className="mt-12 pt-8 border-t border-neutral-300 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div className="flex items-center space-x-2">
             <Tag className="w-4 h-4 text-[#168238]" />
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-700">
-              Catégorie: {post.category?.name || "Institutionnel"}
+              Catégorie : {post.category?.name || "Institutionnel"}
             </span>
           </div>
 
-          <div className="flex items-center space-x-3">
-            <span className="text-xs font-bold uppercase tracking-widest text-neutral-500">
-              Partager l&apos;article:
-            </span>
-            <button className="p-2 border border-[#dfe9dc] hover:bg-[#edf8e7] text-[#44503f] transition-colors">
-              <Share2 className="w-4 h-4" />
-            </button>
-          </div>
+          <ShareButtons title={post.title} />
         </div>
+
+        {/* Comments Section */}
+        <CommentsSection postId={post.id} />
 
         {/* Related Articles Section */}
         {relatedPosts.length > 0 && (
           <div className="mt-16 pt-12 border-t border-[#dfe9dc] space-y-8">
-            <h3 className="text-xl font-extrabold tracking-tight text-[#172015]">
+            <h3 className="text-xl font-extrabold tracking-tight text-[#172015] uppercase">
               Articles Similaires
             </h3>
 

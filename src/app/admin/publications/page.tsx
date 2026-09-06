@@ -175,12 +175,14 @@ export default function AdminPublicationsPage() {
                         <Eye className="w-3.5 h-3.5" />
                       </button>
                     </Link>
-                    <button
-                      onClick={() => showToast("Éditeur chargé pour modification", "info")}
-                      className="p-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 rounded-none"
-                    >
-                      <Edit3 className="w-3.5 h-3.5 text-[#0F4C81]" />
-                    </button>
+                    <Link href={`/admin/publications/${post.id}`}>
+                      <button
+                        className="p-1.5 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 rounded-none transition-colors"
+                        title="Modifier cet article"
+                      >
+                        <Edit3 className="w-3.5 h-3.5 text-[#0F4C81]" />
+                      </button>
+                    </Link>
                     <button
                       onClick={() => setDeleteModalPost(post)}
                       className="p-1.5 border border-red-200 hover:bg-red-50 text-red-600 rounded-none"
