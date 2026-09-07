@@ -5,22 +5,46 @@ import { ArrowLeft, MapPin, Calendar, ShieldCheck, Mail } from "lucide-react";
 import { MOCK_PROJECTS } from "@/lib/data/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/lib/supabase";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
 export async function generateStaticParams() {
+  try {
+    const { data } = await supabase.from("projects").select("slug");
+    if (data && data.length > 0) {
+      return data.map((p) => ({ slug: p.slug }));
+    }
+  } catch {}
   return MOCK_PROJECTS.map((proj) => ({
     slug: proj.slug,
   }));
 }
 
 export const dynamicParams = true;
+export const revalidate = 0;
 
 export default async function ProjectDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const project = MOCK_PROJECTS.find((p) => p.slug === slug) || MOCK_PROJECTS[0];
+  let project: any = null;
+
+  try {
+    const { data, error } = await supabase
+      .from("projects")
+      .select("*")
+      .eq("slug", slug)
+      .single();
+
+    if (!error && data) {
+      project = data;
+    }
+  } catch {}
+
+  if (!project) {
+    project = MOCK_PROJECTS.find((p) => p.slug === slug) || MOCK_PROJECTS[0];
+  }
 
   if (!project) {
     notFound();

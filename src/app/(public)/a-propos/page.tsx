@@ -12,9 +12,25 @@ import {
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MOCK_DIRIGEANTS } from "@/lib/data/mock-data";
+import { supabase } from "@/lib/supabase";
 
-export default function AProposPage() {
-  const leadership = MOCK_DIRIGEANTS;
+export const revalidate = 0;
+
+export default async function AProposPage() {
+  let leadership = MOCK_DIRIGEANTS;
+
+  try {
+    const { data } = await supabase
+      .from("dirigeants")
+      .select("*")
+      .order("order_index", { ascending: true });
+
+    if (data && data.length > 0) {
+      leadership = data as any;
+    }
+  } catch (error) {
+    console.error("Error fetching dirigeants:", error);
+  }
 
   const governance = [
     {

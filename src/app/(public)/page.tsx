@@ -8,17 +8,55 @@ import { ImpactSection } from "@/components/public/home/impact-section";
 import { PartnersSection } from "@/components/public/home/partners-section";
 import { CtaSection } from "@/components/public/home/cta-section";
 import { MOCK_POSTS, MOCK_PROJECTS, MOCK_PARTNERS } from "@/lib/data/mock-data";
+import { supabase } from "@/lib/supabase";
 
-export default function HomePage() {
+export const revalidate = 0;
+
+export default async function HomePage() {
+  let posts = MOCK_POSTS;
+  let projects = MOCK_PROJECTS;
+  let partners = MOCK_PARTNERS;
+
+  try {
+    const [postsRes, projectsRes, partnersRes] = await Promise.all([
+      supabase
+        .from("posts")
+        .select("*, category:categories(*), author:profiles(*)")
+        .eq("status", "published")
+        .order("published_at", { ascending: false }),
+      supabase
+        .from("projects")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("partners")
+        .select("*")
+        .eq("status", "active")
+        .order("display_order", { ascending: true }),
+    ]);
+
+    if (postsRes.data && postsRes.data.length > 0) {
+      posts = postsRes.data as any;
+    }
+    if (projectsRes.data && projectsRes.data.length > 0) {
+      projects = projectsRes.data as any;
+    }
+    if (partnersRes.data && partnersRes.data.length > 0) {
+      partners = partnersRes.data as any;
+    }
+  } catch (error) {
+    console.error("Error fetching homepage dynamic data:", error);
+  }
+
   return (
     <div className="bg-[#fbfdf9]">
       <HeroSection />
       <DomainSection />
-      <NewsFeedSection posts={MOCK_POSTS} />
-      <ProjectsSection projects={MOCK_PROJECTS} />
+      <NewsFeedSection posts={posts} />
+      <ProjectsSection projects={projects} />
       <ParallaxVisionSection />
       <ImpactSection />
-      <PartnersSection partners={MOCK_PARTNERS} />
+      <PartnersSection partners={partners} />
       <CtaSection />
     </div>
   );

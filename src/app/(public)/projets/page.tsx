@@ -3,8 +3,26 @@ import Link from "next/link";
 import { MapPin, Calendar, ArrowRight } from "lucide-react";
 import { MOCK_PROJECTS } from "@/lib/data/mock-data";
 import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/lib/supabase";
 
-export default function ProjetsPage() {
+export const revalidate = 0;
+
+export default async function ProjetsPage() {
+  let projects = MOCK_PROJECTS;
+
+  try {
+    const { data } = await supabase
+      .from("projects")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (data && data.length > 0) {
+      projects = data as any;
+    }
+  } catch (error) {
+    console.error("Error fetching projects:", error);
+  }
+
   return (
     <div className="bg-[#fbfdf9] text-[#172015] min-h-screen pb-20">
       <div className="bg-[#102017] text-white pt-36 sm:pt-44 pb-28 sm:pb-36 min-h-[52vh] flex items-center border-b border-[#dfe9dc] relative overflow-hidden">
@@ -28,7 +46,7 @@ export default function ProjetsPage() {
       {/* Grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {MOCK_PROJECTS.map((project) => (
+          {projects.map((project) => (
             <article
               key={project.id}
               className="border border-[#dfe9dc] bg-white overflow-hidden hover:border-[#168238] transition-all flex flex-col justify-between group minimal-card"
