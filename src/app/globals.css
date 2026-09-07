@@ -169,3 +169,17 @@ html, body {
   -webkit-mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
 }
 
+/* Hide Netlify Drawer / Feedback badge */
+iframe#netlify-drawer,
+#netlify-drawer-container,
+[data-netlify-drawer],
+[id*="netlify-drawer"],
+.netlify-feedback-button,
+div[class*="netlify-badge"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+

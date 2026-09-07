@@ -47,10 +47,9 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
       await supabase.auth.signOut();
       showToast("Vous avez été déconnecté.", "info");
       onClose?.();
-      router.push("/admin/login");
-      router.refresh();
+      window.location.href = "/admin/login";
     } catch {
-      router.push("/admin/login");
+      window.location.href = "/admin/login";
     }
   };
 

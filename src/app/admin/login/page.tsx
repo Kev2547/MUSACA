@@ -36,8 +36,7 @@ export default function AdminLoginPage() {
 
       if (data?.session) {
         showToast("Connexion réussie. Bienvenue dans l'espace admin MUSACA.", "success");
-        router.push("/admin/dashboard");
-        router.refresh();
+        window.location.href = "/admin/dashboard";
       }
     } catch (err: any) {
       setAuthError(err.message || "Une erreur inattendue est survenue.");

@@ -186,7 +186,7 @@ VALUES
     '11111111-1111-1111-1111-111111111111',
     'published',
     true,
-    512,
+    0,
     '2026-08-28T10:00:00Z'
   ),
   (
@@ -200,21 +200,21 @@ VALUES
     '11111111-1111-1111-1111-111111111111',
     'published',
     false,
-    340,
+    0,
     '2026-08-22T14:30:00Z'
   ),
   (
     '33333333-3333-3333-3333-333333333333',
     'Campagne WASH & Prévention des maladies hydriques dans la région de Beni',
     'campagne-wash-prevention-maladies-hydriques-beni',
-    'Renforcement des capacités communautaires contre les épidémies hydriques, les IST et le VIH/SIDA.',
+    'Renforcement des capacities communautaires contre les épidémies hydriques, les IST et le VIH/SIDA.',
     '<h2>Sensibiliser et protéger les ménages vulnérables</h2><p>Parallèlement à la couverture assurance santé, la MUSACA déploie des actions prioritaires de prévention et de santé publique pour réduire la morbidité liée à l''eau insalubre.</p><p>Des ateliers de formation et des distributions de kits d''assainissement sont organisés avec l''appui des partenaires techniques.</p>',
     'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?q=80&w=1200&auto=format&fit=crop',
     '22222222-2222-2222-2222-222222222222',
     '11111111-1111-1111-1111-111111111111',
     'published',
     false,
-    290,
+    0,
     '2026-08-15T09:15:00Z'
   )
 ON CONFLICT (id) DO NOTHING;
