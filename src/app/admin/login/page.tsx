@@ -131,15 +131,6 @@ export default function AdminLoginPage() {
             <ArrowRight className="w-4 h-4" />
           </Button>
         </form>
-
-        <div className="pt-4 border-t border-neutral-800 text-center space-y-2">
-          <span className="text-[11px] text-neutral-500 uppercase tracking-widest font-semibold block">
-            Accès sécurisé réservé aux membres autorisés MUSACA
-          </span>
-          <span className="text-[10px] text-neutral-600 block">
-            Compte admin initial : admin@musaca.org
-          </span>
-        </div>
       </div>
     </div>
   );
