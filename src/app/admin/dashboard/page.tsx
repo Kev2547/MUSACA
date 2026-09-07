@@ -31,6 +31,7 @@ export default function AdminDashboardPage() {
     galleryMedia: 0,
     messagesCount: 0,
     commentsCount: 0,
+    partnersCount: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
   const [filterPeriod, setFilterPeriod] = useState<"all" | "month" | "week">("all");
@@ -42,51 +43,58 @@ export default function AdminDashboardPage() {
   const fetchDashboardData = async () => {
     setIsLoading(true);
     
-    // Modify query based on filter if needed (simple implementation for now)
-    let query = supabase.from("posts").select("*, category:categories(name)").order("created_at", { ascending: false });
+    try {
+      let query = supabase.from("posts").select("*, category:categories(name)").order("created_at", { ascending: false });
 
-    if (filterPeriod === "month") {
-      const lastMonth = new Date();
-      lastMonth.setMonth(lastMonth.getMonth() - 1);
-      query = query.gte("created_at", lastMonth.toISOString());
-    } else if (filterPeriod === "week") {
-      const lastWeek = new Date();
-      lastWeek.setDate(lastWeek.getDate() - 7);
-      query = query.gte("created_at", lastWeek.toISOString());
-    }
+      if (filterPeriod === "month") {
+        const lastMonth = new Date();
+        lastMonth.setMonth(lastMonth.getMonth() - 1);
+        query = query.gte("created_at", lastMonth.toISOString());
+      } else if (filterPeriod === "week") {
+        const lastWeek = new Date();
+        lastWeek.setDate(lastWeek.getDate() - 7);
+        query = query.gte("created_at", lastWeek.toISOString());
+      }
 
-    const { data: posts } = await query;
+      const { data: posts } = await query;
 
-    // Fetch other stats
-    const { count: projectsCount } = await supabase.from("projects").select("*", { count: "exact", head: true });
-    const { count: mediaCount } = await supabase.from("gallery_media").select("*", { count: "exact", head: true });
-    const { count: messagesCount } = await supabase.from("contact_messages").select("*", { count: "exact", head: true });
-    const { count: commentsCount } = await supabase.from("comments").select("*", { count: "exact", head: true });
+      // Fetch other stats
+      const [projectsRes, mediaRes, messagesRes, commentsRes, partnersRes] = await Promise.all([
+        supabase.from("projects").select("*", { count: "exact", head: true }),
+        supabase.from("gallery_media").select("*", { count: "exact", head: true }),
+        supabase.from("contact_messages").select("*", { count: "exact", head: true }),
+        supabase.from("comments").select("*", { count: "exact", head: true }),
+        supabase.from("partners").select("*", { count: "exact", head: true }),
+      ]);
 
-    if (posts) {
-      setRecentPosts(posts.slice(0, 5) as unknown as Post[]);
-      const totalViews = posts.reduce((sum, post) => sum + (post.views_count || 0), 0);
+      const postList = (posts || []) as unknown as Post[];
+      setRecentPosts(postList.slice(0, 5));
+      const totalViews = postList.reduce((sum, post) => sum + (Number(post.views_count) || 0), 0);
+      
       setStats({
-        totalPosts: posts.length,
-        publishedPosts: posts.filter((p) => p.status === "published").length,
+        totalPosts: postList.length,
+        publishedPosts: postList.filter((p) => p.status === "published").length,
         totalViews,
-        activeProjects: projectsCount || 0,
-        galleryMedia: mediaCount || 0,
-        messagesCount: messagesCount || 0,
-        commentsCount: commentsCount || 0,
+        activeProjects: projectsRes.count || 0,
+        galleryMedia: mediaRes.count || 0,
+        messagesCount: messagesRes.count || 0,
+        commentsCount: commentsRes.count || 0,
+        partnersCount: partnersRes.count || 0,
       });
+    } catch (err) {
+      console.error("Dashboard fetch error:", err);
+    } finally {
+      setIsLoading(false);
     }
-    
-    setIsLoading(false);
   };
 
   const statCards = [
-    { title: "Vues Cumulées", value: stats.totalViews, icon: Eye, color: "border border-neutral-300" },
-    { title: "Articles Publiés", value: stats.publishedPosts, icon: TrendingUp, color: "border border-neutral-300" },
-    { title: "Commentaires", value: stats.commentsCount, icon: MessageSquare, color: "border border-neutral-300" },
-    { title: "Projets Actifs", value: stats.activeProjects, icon: FolderKanban, color: "border border-neutral-300" },
-    { title: "Médias Galerie", value: stats.galleryMedia, icon: ImageIcon, color: "border border-neutral-300" },
-    { title: "Messages Reçus", value: stats.messagesCount, icon: Mail, color: "border border-neutral-300" },
+    { title: "Vues des Articles", value: stats.totalViews, subtitle: "Lectures cumulées en direct", icon: Eye, color: "border border-neutral-300" },
+    { title: "Articles Publiés", value: stats.publishedPosts, subtitle: `${stats.totalPosts} articles au total`, icon: TrendingUp, color: "border border-neutral-300" },
+    { title: "Commentaires", value: stats.commentsCount, subtitle: "Avis & réactions reçus", icon: MessageSquare, color: "border border-neutral-300" },
+    { title: "Projets Actifs", value: stats.activeProjects, subtitle: "Programmes de santé & WASH", icon: FolderKanban, color: "border border-neutral-300" },
+    { title: "Médias Galerie", value: stats.galleryMedia, subtitle: "Photos de terrain", icon: ImageIcon, color: "border border-neutral-300" },
+    { title: "Messages Reçus", value: stats.messagesCount, subtitle: "Formulaire de contact", icon: Mail, color: "border border-neutral-300" },
   ];
 
   return (
@@ -151,8 +159,8 @@ export default function AdminDashboardPage() {
                 <div className="text-3xl font-black uppercase text-neutral-900">
                   {isLoading ? "..." : stat.value}
                 </div>
-                <p className="text-[10px] text-neutral-400 font-semibold uppercase tracking-wider mt-1">
-                  Données synchronisées en temps réel
+                <p className="text-[10px] text-neutral-500 font-semibold uppercase tracking-wider mt-1">
+                  {stat.subtitle}
                 </p>
               </CardContent>
             </Card>

@@ -26,7 +26,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       } = await supabase.auth.getSession();
 
       if (!session) {
-        router.replace("/admin/login");
+        window.location.href = "/admin/login";
         return;
       }
 
@@ -38,11 +38,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session && pathname !== "/admin/login") {
-        router.replace("/admin/login");
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" && pathname !== "/admin/login") {
+        window.location.href = "/admin/login";
       } else if (session) {
         setUserEmail(session.user?.email || "Admin");
+        setIsCheckingAuth(false);
       }
     });
 

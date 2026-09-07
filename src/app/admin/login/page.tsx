@@ -16,6 +16,18 @@ export default function AdminLoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    const checkExistingSession = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (session) {
+        window.location.href = "/admin/dashboard";
+      }
+    };
+    checkExistingSession();
+  }, []);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -36,8 +48,9 @@ export default function AdminLoginPage() {
 
       if (data?.session) {
         showToast("Connexion réussie. Bienvenue dans l'espace admin MUSACA.", "success");
-        router.push("/admin/dashboard");
-        router.refresh();
+        setTimeout(() => {
+          window.location.href = "/admin/dashboard";
+        }, 300);
       }
     } catch (err: any) {
       setAuthError(err.message || "Une erreur inattendue est survenue.");
