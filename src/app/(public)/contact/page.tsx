@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { supabase } from "@/lib/supabase";
 
 export default function ContactPage() {
   const { showToast } = useToast();
@@ -24,11 +25,29 @@ export default function ContactPage() {
     setIsSubmitting(true);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      const { error } = await supabase.from("contact_messages").insert([
+        {
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim() || null,
+          subject: formData.subject.trim() || "Message depuis le site web",
+          message: formData.message.trim(),
+          is_read: false,
+          is_archived: false,
+        },
+      ]);
+
+      if (error) {
+        console.error("Error inserting contact message:", error);
+        showToast("Erreur lors de l'envoi : " + error.message, "error");
+        return;
+      }
+
       showToast("Votre message a été transmis avec succès au secrétariat de la MUSACA à Bunia.", "success");
       setIsSubmitted(true);
       setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
-    } catch {
+    } catch (err: any) {
+      console.error("Unexpected error sending message:", err);
       showToast("Une erreur est survenue lors de l'envoi de votre message.", "error");
     } finally {
       setIsSubmitting(false);
