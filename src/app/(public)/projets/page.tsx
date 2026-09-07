@@ -1,11 +1,37 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { MapPin, Calendar, ArrowRight } from "lucide-react";
 import { MOCK_PROJECTS } from "@/lib/data/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 
+export const metadata: Metadata = {
+  title: "Nos Projets — Couverture Santé, WASH & Développement",
+  description:
+    "Découvrez les projets d'assurance maladie, d'accès à l'eau potable (WASH) et d'appui aux vulnérables portés par la MUSACA à Bunia, Beni et dans toute la province de l'Ituri.",
+  alternates: {
+    canonical: "/projets",
+  },
+  openGraph: {
+    title: "Nos Projets — MUSACA Mutuelle de Santé Canaan",
+    description:
+      "Programmes d'assurance maladie, projets WASH et initiatives de protection sociale en RDC.",
+    url: "/projets",
+    type: "website",
+    images: [{ url: "/image4.jpg", width: 1200, height: 630, alt: "Projets MUSACA" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Nos Projets — MUSACA",
+    description:
+      "Aperçu des programmes et projets d'impact de la Mutuelle de Santé Canaan en RDC.",
+    images: ["/image4.jpg"],
+  },
+};
+
 export const revalidate = 0;
+
 
 export default async function ProjetsPage() {
   let projects = MOCK_PROJECTS;

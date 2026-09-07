@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, Calendar, ShieldCheck, Mail } from "lucide-react";
@@ -9,6 +10,23 @@ import { supabase } from "@/lib/supabase";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+}
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://musaca.org";
+
+async function getProject(slug: string) {
+  try {
+    const { data, error } = await supabase
+      .from("projects")
+      .select("*")
+      .eq("slug", slug)
+      .single();
+
+    if (!error && data) {
+      return data;
+    }
+  } catch {}
+  return MOCK_PROJECTS.find((p) => p.slug === slug) || null;
 }
 
 export async function generateStaticParams() {
@@ -23,35 +41,80 @@ export async function generateStaticParams() {
   }));
 }
 
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const project = await getProject(slug);
+
+  if (!project) {
+    return { title: "Projet non trouvé" };
+  }
+
+  const coverImage = project.cover_image || `${siteUrl}/image5.jpg`;
+
+  return {
+    title: `${project.title}`,
+    description: project.summary,
+    alternates: {
+      canonical: `/projets/${project.slug}`,
+    },
+    openGraph: {
+      title: project.title,
+      description: project.summary,
+      url: `/projets/${project.slug}`,
+      type: "website",
+      images: [{ url: coverImage, width: 1200, height: 630, alt: project.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: project.title,
+      description: project.summary,
+      images: [coverImage],
+    },
+  };
+}
+
 export const dynamicParams = true;
 export const revalidate = 0;
 
 export default async function ProjectDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  let project: any = null;
-
-  try {
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*")
-      .eq("slug", slug)
-      .single();
-
-    if (!error && data) {
-      project = data;
-    }
-  } catch {}
-
-  if (!project) {
-    project = MOCK_PROJECTS.find((p) => p.slug === slug) || MOCK_PROJECTS[0];
-  }
+  const project = await getProject(slug);
 
   if (!project) {
     notFound();
   }
 
+  const jsonLdBreadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Accueil",
+        item: siteUrl,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Projets",
+        item: `${siteUrl}/projets`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: project.title,
+        item: `${siteUrl}/projets/${project.slug}`,
+      },
+    ],
+  };
+
   return (
     <article className="bg-[#fbfdf9] text-[#172015] min-h-screen pb-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdBreadcrumb) }}
+      />
       <div className="bg-[#102017] text-white pt-32 sm:pt-40 pb-20 sm:pb-28 min-h-[46vh] flex items-center border-b border-[#dfe9dc] relative overflow-hidden">
         <div className="absolute inset-0 z-0 opacity-80">
           <img src="/image5.jpg" alt="Projet MUSACA" className="w-full h-full object-cover" />

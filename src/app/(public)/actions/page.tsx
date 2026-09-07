@@ -1,5 +1,31 @@
 import React from "react";
+import type { Metadata } from "next";
 import { DomainSection } from "@/components/public/home/domain-section";
+
+export const metadata: Metadata = {
+  title: "Nos Actions — Santé, Eau Potable & Protection Sociale",
+  description:
+    "Explorez les 3 axes majeurs d'action de la MUSACA en RDC : la caisse d'assistance mutuelle (santé), la prévention WASH & nutrition, et la protection sociale des plus vulnérables.",
+  alternates: {
+    canonical: "/actions",
+  },
+  openGraph: {
+    title: "Nos Actions — MUSACA Mutuelle de Santé Canaan",
+    description:
+      "Couverture maladie communautaire, lutte contre les maladies hydriques (WASH) et soutien social en RDC.",
+    url: "/actions",
+    type: "website",
+    images: [{ url: "/logo.jpg", width: 800, height: 800, alt: "Actions MUSACA" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Nos Actions — MUSACA",
+    description:
+      "Soigner, prévenir et protéger : les piliers d'intervention de la Mutuelle de Santé Canaan.",
+    images: ["/logo.jpg"],
+  },
+};
+
 
 export default function ActionsPage() {
   return (

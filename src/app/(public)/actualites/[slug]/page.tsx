@@ -36,29 +36,38 @@ async function getPost(slug: string) {
   return MOCK_POSTS.find((p) => p.slug === slug) || null;
 }
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://musaca.org";
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const post = await getPost(slug);
 
   if (!post) {
     return {
-      title: "Article non trouvé | MUSACA",
+      title: "Article non trouvé",
     };
   }
 
   const coverImage =
     post.cover_image ||
-    "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=1200&auto=format&fit=crop";
+    `${siteUrl}/image3.jpg`;
 
   return {
-    title: `${post.title} | MUSACA Mutuelle de Santé`,
+    title: `${post.title}`,
     description: post.summary,
+    alternates: {
+      canonical: `/actualites/${post.slug}`,
+    },
+    authors: [{ name: post.author?.full_name || "Direction MUSACA" }],
+    publisher: "Mutuelle de Santé Canaan",
     openGraph: {
       title: post.title,
       description: post.summary,
       url: `/actualites/${post.slug}`,
       type: "article",
       publishedTime: post.published_at || post.created_at,
+      modifiedTime: post.updated_at || post.published_at || post.created_at,
+      authors: [post.author?.full_name || "Direction MUSACA"],
       images: [
         {
           url: coverImage,
@@ -106,8 +115,67 @@ export default async function ArticleDetailPage({ params }: PageProps) {
     relatedPosts = MOCK_POSTS.filter((p) => p.slug !== slug).slice(0, 2);
   }
 
+  const jsonLdArticle = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: post.title,
+    description: post.summary,
+    image: [post.cover_image || `${siteUrl}/image3.jpg`],
+    datePublished: post.published_at || post.created_at,
+    dateModified: post.updated_at || post.published_at || post.created_at,
+    author: {
+      "@type": "Organization",
+      name: post.author?.full_name || "Direction MUSACA",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "Mutuelle de Santé Canaan",
+      logo: {
+        "@type": "ImageObject",
+        url: `${siteUrl}/logo.jpg`,
+      },
+    },
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": `${siteUrl}/actualites/${post.slug}`,
+    },
+  };
+
+  const jsonLdBreadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Accueil",
+        item: siteUrl,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Actualités",
+        item: `${siteUrl}/actualites`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: post.title,
+        item: `${siteUrl}/actualites/${post.slug}`,
+      },
+    ],
+  };
+
   return (
     <article className="bg-[#fbfdf9] text-[#172015] min-h-screen pb-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdArticle) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdBreadcrumb) }}
+      />
       {/* Article Header Banner */}
       <div className="bg-[#102017] text-white pt-32 sm:pt-40 pb-20 sm:pb-28 min-h-[46vh] flex items-center border-b border-[#dfe9dc] relative overflow-hidden">
         <div className="absolute inset-0 z-0 opacity-70">

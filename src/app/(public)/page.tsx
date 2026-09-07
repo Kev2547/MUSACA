@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import { HeroSection } from "@/components/public/home/hero-section";
 import { DomainSection } from "@/components/public/home/domain-section";
 import { NewsFeedSection } from "@/components/public/home/news-feed-section";
@@ -10,7 +11,32 @@ import { CtaSection } from "@/components/public/home/cta-section";
 import { MOCK_POSTS, MOCK_PROJECTS, MOCK_PARTNERS } from "@/lib/data/mock-data";
 import { supabase } from "@/lib/supabase";
 
+export const metadata: Metadata = {
+  title: "MUSACA — Mutuelle de Santé Canaan | Assurance Maladie & Santé Communautaire en RDC",
+  description:
+    "Site officiel de la Mutuelle de Santé Canaan (MUSACA) à Bunia et Beni (RDC). Couverture santé solidaire, accès à l'eau potable (WASH) et protection des communautés vulnérables.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: "MUSACA — Mutuelle de Santé Canaan | RDC",
+    description:
+      "Découvrez la Mutuelle de Santé Canaan : assurance maladie solidaire, accès à l'eau potable (WASH) et protection des communautés vulnérables en RDC.",
+    url: "/",
+    type: "website",
+    images: [{ url: "/logo.jpg", width: 800, height: 800, alt: "Logo MUSACA" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MUSACA — Mutuelle de Santé Canaan | RDC",
+    description:
+      "Assurance maladie solidaire et programmes WASH à Bunia et Beni (RDC).",
+    images: ["/logo.jpg"],
+  },
+};
+
 export const revalidate = 0;
+
 
 export default async function HomePage() {
   let posts = MOCK_POSTS;

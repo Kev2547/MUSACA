@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import {
   Target,
   HeartPulse,
@@ -14,7 +15,32 @@ import { Badge } from "@/components/ui/badge";
 import { MOCK_DIRIGEANTS } from "@/lib/data/mock-data";
 import { supabase } from "@/lib/supabase";
 
+export const metadata: Metadata = {
+  title: "À Propos de la MUSACA — Histoire, Gouvernance & Mission",
+  description:
+    "Découvrez la Mutuelle de Santé Canaan (MUSACA) créée en 2008 à Bunia : gouvernance paritaire (53% de femmes), organes dirigeants, mission et historique d'intervention en RDC.",
+  alternates: {
+    canonical: "/a-propos",
+  },
+  openGraph: {
+    title: "À Propos de la MUSACA — Mutuelle de Santé Canaan",
+    description:
+      "Gouvernance paritaire, 17+ ans d'engagement et ancrage communautaire en Ituri et Nord-Kivu.",
+    url: "/a-propos",
+    type: "website",
+    images: [{ url: "/image1.jpg", width: 1200, height: 630, alt: "À propos de la MUSACA" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "À Propos de la MUSACA — Mutuelle de Santé Canaan",
+    description:
+      "Histoire, organes dirigeants et engagement communautaire de la MUSACA en RDC.",
+    images: ["/image1.jpg"],
+  },
+};
+
 export const revalidate = 0;
+
 
 export default async function AProposPage() {
   let leadership = MOCK_DIRIGEANTS;
